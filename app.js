@@ -177,6 +177,12 @@ function formulario(card, titulo, campos, valores, montar, voltar) {
   var entradas = {}, partes = [];
   campos.forEach(function (c) {
     var chave = c[0], formato = c[2], id = 'f-' + chave, e;
+    if (formato === 'check') {
+      e = el('input', { id: id, type: 'checkbox' });
+      e.checked = Boolean(valores[chave]);
+      entradas[chave] = e;
+      return partes.push(el('label', { class: 'opcao' }, [e, c[1]]));
+    }
     if (formato === 'longo') e = el('textarea', { id: id, maxlength: '2000' });
     else e = el('input', { id: id, type: { data: 'date', link: 'url' }[formato] || 'text' });
     if (formato === 'texto') e.setAttribute('maxlength', chave === 'nome' && card !== 'saude' ? '80' : '200');
@@ -207,7 +213,7 @@ function formulario(card, titulo, campos, valores, montar, voltar) {
       pedido.hidden = true;
     }
     var v = {};
-    Object.keys(entradas).forEach(function (k) { v[k] = entradas[k].value; });
+    Object.keys(entradas).forEach(function (k) { v[k] = entradas[k].type === 'checkbox' ? (entradas[k].checked ? '1' : '') : entradas[k].value; });
     if (await api(montar(v), true)) return voltar();
     if (aviso.textContent === MENSAGENS.card_bloqueado) pedido.hidden = false;
   } }, partes.concat(pedido, el('button', { class: 'principal' }, 'Salvar'), botao('Cancelar', voltar)));
@@ -216,7 +222,7 @@ function formulario(card, titulo, campos, valores, montar, voltar) {
 
 function telaEditar(card, item) {
   formulario(card, item.id ? 'Editar registro' : 'Novo registro',
-    [['nome', 'Nome', 'texto', 1], ['texto', 'Texto', 'longo'], ['link', 'Link do Google Drive', 'link']], item,
+    [['nome', 'Nome', 'texto', 1], ['texto', 'Texto', 'longo'], ['link', 'Link de pasta ou documento', 'link']], item,
     function (v) { return { acao: 'salvar', card: card, id: item.id, nome: v.nome, texto: v.texto, link: v.link }; },
     function () { telaCard(card); });
 }
@@ -226,7 +232,8 @@ function dataBR(v) { return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v.split('-').reverse
 
 /** Um registro de saúde, só com os campos preenchidos. */
 function detalhes(def, r) {
-  return def.campos.filter(function (c) { return r[c[0]]; }).map(function (c) {
+  return def.campos.filter(function (c) { return r[c[0]] || (c[2] === 'check' && r.orientacoes); }).map(function (c) {
+    if (c[2] === 'check') return el('p', { class: 'texto' }, r[c[0]] ? '✓ Pedidos resolvidos' : '☐ Pedidos pendentes');
     if (c[2] === 'link') {
       return /^https:\/\/(drive|docs)\.google\.com\//.test(r[c[0]]) &&
         el('a', { class: 'botao principal', href: r[c[0]], target: '_blank', rel: 'noopener noreferrer' }, 'Abrir no Google Drive');
@@ -238,7 +245,7 @@ function detalhes(def, r) {
 
 function combina(def, r, busca) {
   var tudo = def.nome + ' ' + def.campos.map(function (c) {
-    if (c[2] === 'link') return '';
+    if (c[2] === 'link' || c[2] === 'check') return '';
     return c[2] === 'data' ? dataBR(r[c[0]]) : r[c[0]].replace(/\*\*/g, '');
   }).join(' ');
   return semAcento(tudo).indexOf(semAcento(busca)) >= 0;
@@ -264,10 +271,31 @@ function registro(def, r, naLixeira, comTipo) {
         botao('Excluir', function () { if (confirm('Mover este registro para a lixeira?')) alterar('excluir'); }, 'cresce')])));
 }
 
-function editarSaude(def, r) {
-  var voltar = function () { telaSaude(def.tipo === 'ficha' ? null : def.tipo); };
+function editarSaude(def, r, aoVoltar) {
+  var voltar = aoVoltar || function () { telaSaude(def.tipo === 'ficha' ? null : def.tipo); };
   formulario('saude', def.tipo === 'ficha' ? def.nome : (r.id ? 'Editar: ' : 'Novo: ') + def.nome, def.campos, r,
     function (v) { return { acao: 'salvar', card: 'saude', tipo: def.tipo, id: r.id, dados: v }; }, voltar);
+}
+
+// ----- Pendências: consultas com pedidos ainda não marcados como resolvidos -----
+/** Mais antigas primeiro, porque esperam há mais tempo. */
+function pendentes(consultas) {
+  return consultas.filter(function (r) { return r.orientacoes && !r.resolvido; })
+    .sort(function (a, b) { return a.data.localeCompare(b.data); });
+}
+
+function pendencia(def, r) {
+  return el('article', { class: 'item' }, [
+    el('h2', {}, 'Pendências da Consulta do(a) profissional ' + r.profissional + ' no dia ' + dataBR(r.data)),
+    formatado(r.orientacoes),
+    sessao.papel === 'admin' && el('div', { class: 'linha' }, [
+      botao('✓ Resolvido', async function () {
+        if (!confirm('Marcar estes pedidos como resolvidos?')) return;
+        var dados = Object.assign({}, r, { resolvido: '1' });
+        if (await api({ acao: 'salvar', card: 'saude', tipo: def.tipo, id: r.id, dados: dados })) telaSaude('pendencias');
+      }, 'cresce'),
+      botao('Editar', function () { editarSaude(def, r, function () { telaSaude('pendencias'); }); }, 'cresce')])
+  ].filter(Boolean));
 }
 
 // ----- Gráficos (desenhados em SVG, sem bibliotecas externas) -----
@@ -425,7 +453,12 @@ async function telaSaude(tipo, naLixeira) {
   var ficha = sessao.saude.filter(function (d) { return d.tipo === 'ficha'; })[0];
   var tipos = sessao.saude.filter(function (d) { return d.tipo !== 'ficha'; });
   var def = tipos.filter(function (d) { return d.tipo === tipo; })[0];
-  var rotulo = 'Buscar em ' + (def ? def.nome : 'Saúde');
+  var consultas = tipos.filter(function (d) { return d.tipo === 'consultas'; })[0];
+  // só existe com o Code.gs que tem a marcação de resolvido
+  var temPendencias = consultas && consultas.campos.some(function (c) { return c[2] === 'check'; });
+  var verPendencias = tipo === 'pendencias';
+  var nome = verPendencias ? 'Pendências' : def ? def.nome : 'Saúde';
+  var rotulo = 'Buscar em ' + nome;
   var lista = el('div', { class: 'lista' });
   var busca = el('input', { type: 'search', placeholder: rotulo, 'aria-label': rotulo, oninput: desenhar });
 
@@ -435,7 +468,11 @@ async function telaSaude(tipo, naLixeira) {
   }
   function desenhar() {
     var partes;
-    if (def || naLixeira || busca.value) {
+    if (verPendencias) {
+      partes = pendentes(dados.consultas).filter(function (r) { return combina(consultas, r, busca.value); })
+        .map(function (r) { return pendencia(consultas, r); });
+      if (!partes.length) partes = [el('p', {}, busca.value ? 'Nada encontrado.' : 'Nenhuma pendência.')];
+    } else if (def || naLixeira || busca.value) {
       partes = def ? achados(def) : [].concat.apply([], tipos.map(function (d) { return achados(d, true); }));
       if (!partes.length) partes = [el('p', {}, busca.value ? 'Nada encontrado.' : (naLixeira ? 'A lixeira está vazia.' : 'Nenhum registro.'))];
     } else {
@@ -449,6 +486,11 @@ async function telaSaude(tipo, naLixeira) {
           return el('button', { type: 'button', onclick: function () { telaSaude(d.tipo); } },
             [el('span', {}, d.nome), el('small', {}, n + (n === 1 ? ' registro' : ' registros'))]);
         }))];
+      if (temPendencias) {
+        var p = pendentes(dados.consultas).length;
+        partes[partes.length - 1].append(el('button', { type: 'button', onclick: function () { telaSaude('pendencias'); } },
+          [el('span', {}, 'Pendências'), el('small', {}, p + (p === 1 ? ' pendência' : ' pendências'))]));
+      }
     }
     if (tipo === 'crescimento' && !naLixeira && !busca.value) {
       var nasc = (dados.ficha[0] || {}).nascimento;
@@ -458,12 +500,12 @@ async function telaSaude(tipo, naLixeira) {
     lista.replaceChildren.apply(lista, partes);
   }
   desenhar();
-  var titulo = (def ? def.nome : 'Saúde') + (naLixeira ? ' (lixeira)' : '');
+  var titulo = nome + (naLixeira ? ' (lixeira)' : '');
   mostrar([el('div', { class: 'linha' }, [botao('←', function () {
-    if (naLixeira) telaSaude(tipo); else if (def) telaSaude(); else telaInicio();
+    if (naLixeira) telaSaude(tipo); else if (def || verPendencias) telaSaude(); else telaInicio();
   }), el('h1', { class: 'cresce' }, titulo)]), busca, lista,
   def && admin && !naLixeira && botao('+ Novo registro', function () { editarSaude(def, {}); }, 'principal'),
-  admin && !naLixeira && botao('Lixeira', function () { telaSaude(tipo, true); })]);
+  admin && !naLixeira && !verPendencias && botao('Lixeira', function () { telaSaude(tipo, true); })]);
 }
 
 // Fora do app: card protegido é fechado

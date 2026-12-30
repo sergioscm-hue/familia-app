@@ -1,0 +1,103 @@
+'use strict';
+/** Agenda da tela inicial: linha do tempo horizontal, por mês, com os eventos em ordem de data. */
+var MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+var CARTAO = 148, PASSO = CARTAO / 2 + 6, MES_MINIMO = 170;
+
+async function carregarAgenda(area) {
+  var r = await api({ acao: 'listar', card: 'agenda' });
+  if (!sessao || !area.isConnected) return;
+  var admin = sessao.papel === 'admin';
+  area.replaceChildren.apply(area, [el('h2', {}, 'Agenda'),
+    r ? linhaDoTempo(area, r.dados.eventos) : el('p', {}, 'Não foi possível carregar a agenda.'),
+    admin && botao('+ Cadastrar evento', function () { editarEvento({}); }, 'principal'),
+    admin && botao('Eventos excluídos', telaEventosExcluidos)].filter(Boolean));
+  var rolo = area.querySelector('.rolo'), hoje = area.querySelector('.hoje');
+  if (rolo && hoje) rolo.scrollLeft = Math.max(0, parseFloat(hoje.style.left) - 40); // abre em "Hoje"
+}
+
+/** Cria um elemento posicionado. A política de segurança do app só aceita estilo aplicado por código. */
+function posto(tag, classe, estilo, filhos) {
+  var e = el(tag, { class: classe }, filhos);
+  Object.keys(estilo).forEach(function (k) { e.style[k] = estilo[k] + 'px'; });
+  return e;
+}
+
+function linhaDoTempo(area, eventos) {
+  var hoje = hojeISO(), lista = eventos.filter(function (e) { return e.data; }).sort(function (a, b) { return a.data.localeCompare(b.data); });
+  function mesDe(iso) { return Number(iso.slice(0, 4)) * 12 + Number(iso.slice(5, 7)) - 1; }
+  var atual = mesDe(hoje);
+  var ini = lista.length ? Math.min(atual, mesDe(lista[0].data)) : atual;
+  var fim = Math.max(atual + 4, lista.length ? mesDe(lista[lista.length - 1].data) : atual);
+  var trilho = el('div', { class: 'trilho' }), x = 0;
+
+  for (var m = ini; m <= fim; m++) {
+    var doMes = lista.filter(function (e) { return mesDe(e.data) === m; });
+    var largura = Math.max(MES_MINIMO, doMes.length ? CARTAO + 12 + (doMes.length - 1) * PASSO : 0);
+    var centros = doMes.map(function (e, i) { return x + 6 + CARTAO / 2 + i * PASSO; });
+    trilho.append(posto('div', 'mes' + ((m - ini) % 2 ? ' alt' : ''), { left: x, width: largura },
+      el('div', { class: 'nome-mes' }, MESES[m % 12] + ' ' + Math.floor(m / 12))));
+    if (m === atual) {
+      // "Hoje" fica entre o último evento passado e o primeiro que ainda vem
+      var antes = x, depois = x + largura;
+      doMes.forEach(function (e, i) { if (e.data < hoje) antes = centros[i]; else depois = Math.min(depois, centros[i]); });
+      if (!doMes.length) antes = depois = x + largura * Number(hoje.slice(8)) / 31;
+      trilho.append(posto('div', 'hoje', { left: (antes + depois) / 2 }, el('span', {}, 'Hoje')));
+    }
+    doMes.forEach(function (e, i) {
+      var lado = i % 2 ? ' baixo' : ' cima', passado = e.data < hoje ? ' passado' : '';
+      trilho.append(
+        posto('div', 'fio' + lado + passado, { left: centros[i] - 1 }),
+        posto('div', 'ponto' + passado, { left: centros[i] }),
+        posto('div', 'quando' + lado, { left: centros[i] }, e.data.slice(8) + '/' + e.data.slice(5, 7)),
+        posto('article', 'evento' + lado + passado, { left: centros[i] - CARTAO / 2, width: CARTAO }, [
+          el('div', { class: 'ev-tipo' }, e.tipo), el('div', { class: 'ev-nome' }, e.nome),
+          botao('Visualizar', function () { abrirEvento(e); })]));
+    });
+    x += largura;
+  }
+  trilho.prepend(posto('div', 'eixo', { width: x }));
+  trilho.style.width = x + 'px';
+  var rolo = el('div', { class: 'rolo', tabindex: '0', role: 'region', 'aria-label': 'Linha do tempo, role para os lados' }, trilho);
+  function andar(s) { rolo.scrollBy({ left: s * 240, behavior: 'smooth' }); }
+  var voltar = botao('‹', function () { andar(-1); }, 'seta esq'), avancar = botao('›', function () { andar(1); }, 'seta dir');
+  voltar.setAttribute('aria-label', 'Datas anteriores'); avancar.setAttribute('aria-label', 'Datas seguintes');
+  return el('div', { class: 'tempo' }, [rolo, voltar, avancar]);
+}
+
+/** Janela sobre a tela com a descrição do evento. */
+function abrirEvento(e) {
+  var admin = sessao.papel === 'admin';
+  var j = el('dialog', { class: 'janela', 'aria-label': e.nome });
+  function fechar() { j.close(); j.remove(); }
+  j.append.apply(j, [el('small', {}, e.tipo + ' · ' + dataBR(e.data)), el('h2', {}, e.nome),
+    e.descricao ? formatado(e.descricao) : el('p', {}, 'Sem descrição.'),
+    admin && el('div', { class: 'linha' }, [
+      botao('Editar', function () { fechar(); editarEvento(e); }, 'cresce'),
+      botao('Excluir', async function () {
+        if (!confirm('Excluir este evento?')) return;
+        fechar();
+        if (await api({ acao: 'excluir', card: 'agenda', tipo: 'eventos', id: e.id })) telaInicio();
+      }, 'cresce')]),
+    botao('Fechar', fechar, 'principal')].filter(Boolean));
+  j.addEventListener('cancel', function () { j.remove(); });
+  tela.append(j); // sai junto com a tela se a sessão terminar
+  j.showModal();
+}
+
+function editarEvento(e) {
+  formulario('agenda', e.id ? 'Editar evento' : 'Novo evento', sessao.agenda.campos, e,
+    function (v) { return { acao: 'salvar', card: 'agenda', tipo: 'eventos', id: e.id, dados: v }; }, telaInicio);
+}
+
+async function telaEventosExcluidos() {
+  var r = await api({ acao: 'lixeira', card: 'agenda' });
+  if (!r) return;
+  var itens = r.dados.eventos;
+  mostrar([el('div', { class: 'linha' }, [botao('←', telaInicio), el('h1', { class: 'cresce' }, 'Eventos excluídos')])].concat(
+    itens.length ? itens.map(function (e) {
+      return el('article', { class: 'item' }, [el('h2', {}, e.nome), el('small', {}, e.tipo + ' · ' + dataBR(e.data)),
+        botao('Restaurar', async function () {
+          if (await api({ acao: 'restaurar', card: 'agenda', tipo: 'eventos', id: e.id })) telaEventosExcluidos();
+        })]);
+    }) : [el('p', {}, 'Nenhum evento excluído.')]));
+}

@@ -4,9 +4,10 @@ var MENSAGENS = {
   senha_incorreta: 'Usuário ou senha incorretos.', bloqueado: 'Muitas tentativas. Aguarde 15 minutos.',
   sessao_expirada: 'Sessão encerrada. Entre novamente.', card_bloqueado: 'O card foi bloqueado. Digite a senha novamente.',
   sem_permissao: 'Seu perfil permite apenas consultar.', nome_invalido: 'Informe um nome de até 80 caracteres.',
-  texto_longo: 'O texto passa de 1.000 caracteres.', link_invalido: 'Use um link do Google Drive ou Google Docs.',
+  texto_longo: 'O texto passa do limite de caracteres.', link_invalido: 'Use um link do Google Drive ou Google Docs.',
   sem_conexao: 'Sem resposta do servidor. Verifique a internet.',
   campo_obrigatorio: 'Preencha os campos obrigatórios.', data_invalida: 'Data inválida.', campo_longo: 'Um campo passa de 200 caracteres.',
+  opcao_invalida: 'Escolha uma opção da lista.',
   numero_invalido: 'Use só números: peso em kg (0,3 a 300) e altura em cm (20 a 250).'
 };
 var sessao = null, cardAberto = null, salvando = false, saiuEm = 0, toque = Date.now(), contato = 0;
@@ -75,8 +76,11 @@ function telaInicio() {
     return el('button', { type: 'button', onclick: function () { abrir(c); } }, [icone(c), el('span', {}, NOMES[c]),
       el('small', {}, sessao.protegidos.indexOf(c) >= 0 ? 'Pede senha' : '')]);
   }));
+  // a agenda só existe com o Code.gs que a informa no login
+  var area = sessao.agenda && el('section', { class: 'agenda', 'aria-label': 'Agenda' }, [el('h2', {}, 'Agenda'), el('p', {}, 'Carregando…')]);
   mostrar([el('div', { class: 'linha' }, [el('h1', { class: 'cresce' }, sessao.titulo),
-    botao('Sair', async function () { await api({ acao: 'sair' }); sessao = null; telaEntrada(); })]), grade]);
+    botao('Sair', async function () { await api({ acao: 'sair' }); sessao = null; telaEntrada(); })]), area, grade]);
+  if (area) carregarAgenda(area);
 }
 
 function abrir(card) {
@@ -183,7 +187,12 @@ function formulario(card, titulo, campos, valores, montar, voltar) {
       entradas[chave] = e;
       return partes.push(el('label', { class: 'opcao' }, [e, c[1]]));
     }
-    if (formato === 'longo') e = el('textarea', { id: id, maxlength: '2000' });
+    var max = formato === 'longo' && c[4] || 1000;
+    if (formato === 'lista') {
+      // mantém na lista um valor antigo, digitado, para não apagá-lo ao editar
+      var opcoes = c[4].concat(valores[chave] && c[4].indexOf(valores[chave]) < 0 ? [valores[chave]] : []);
+      e = el('select', { id: id }, [el('option', { value: '' }, 'Selecione')].concat(opcoes.map(function (o) { return el('option', { value: o }, o); })));
+    } else if (formato === 'longo') e = el('textarea', { id: id, maxlength: String(2 * max) });
     else e = el('input', { id: id, type: { data: 'date', link: 'url' }[formato] || 'text' });
     if (formato === 'texto') e.setAttribute('maxlength', chave === 'nome' && card !== 'saude' ? '80' : '200');
     if (formato === 'numero') e.setAttribute('inputmode', 'decimal');
@@ -194,7 +203,7 @@ function formulario(card, titulo, campos, valores, montar, voltar) {
     partes.push(el('label', { for: id }, c[1] + (c[3] ? ' *' : '')));
     if (formato !== 'longo') return partes.push(e);
     var contador = el('p', { class: 'contador' });
-    function contar() { contador.textContent = e.value.replace(/\*\*/g, '').length + ' / 1.000'; }
+    function contar() { contador.textContent = e.value.replace(/\*\*/g, '').length + ' / ' + max.toLocaleString('pt-BR'); }
     e.addEventListener('input', contar); contar();
     var negrito = botao('N', function () {
       var a = e.selectionStart, b = e.selectionEnd, sel = e.value.slice(a, b);

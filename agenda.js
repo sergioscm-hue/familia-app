@@ -15,6 +15,9 @@ async function carregarAgenda(area) {
   if (rolo && hoje) rolo.scrollLeft = Math.max(0, parseFloat(hoje.style.left) - 40); // abre em "Hoje"
 }
 
+/** Classe que define a cor do evento. */
+function cor(e) { return ' ' + ({ 'EVENTO MÉDICO': 'medico', 'EVENTO SOCIAL': 'social' }[e.tipo] || 'escolar'); }
+
 /** Cria um elemento posicionado. A política de segurança do app só aceita estilo aplicado por código. */
 function posto(tag, classe, estilo, filhos) {
   var e = el(tag, { class: classe }, filhos);
@@ -44,7 +47,7 @@ function linhaDoTempo(area, eventos) {
       trilho.append(posto('div', 'hoje', { left: (antes + depois) / 2 }, el('span', {}, 'Hoje')));
     }
     doMes.forEach(function (e, i) {
-      var lado = i % 2 ? ' baixo' : ' cima', passado = e.data < hoje ? ' passado' : '';
+      var lado = i % 2 ? ' baixo' : ' cima', passado = (e.data < hoje ? ' passado' : '') + cor(e);
       trilho.append(
         posto('div', 'fio' + lado + passado, { left: centros[i] - 1 }),
         posto('div', 'ponto' + passado, { left: centros[i] }),
@@ -67,7 +70,7 @@ function linhaDoTempo(area, eventos) {
 /** Janela sobre a tela com a descrição do evento. */
 function abrirEvento(e) {
   var admin = sessao.papel === 'admin';
-  var j = el('dialog', { class: 'janela', 'aria-label': e.nome });
+  var j = el('dialog', { class: 'janela' + cor(e), 'aria-label': e.nome });
   function fechar() { j.close(); j.remove(); }
   j.append.apply(j, [el('small', {}, e.tipo + ' · ' + dataBR(e.data)), el('h2', {}, e.nome),
     e.descricao ? formatado(e.descricao) : el('p', {}, 'Sem descrição.'),
@@ -78,7 +81,7 @@ function abrirEvento(e) {
         fechar();
         if (await api({ acao: 'excluir', card: 'agenda', tipo: 'eventos', id: e.id })) telaInicio();
       }, 'cresce')]),
-    botao('Fechar', fechar, 'principal')].filter(Boolean));
+    botao('Fechar', fechar)].filter(Boolean));
   j.addEventListener('cancel', function () { j.remove(); });
   tela.append(j); // sai junto com a tela se a sessão terminar
   j.showModal();

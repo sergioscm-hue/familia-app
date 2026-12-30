@@ -1,0 +1,452 @@
+'use strict';
+var NOMES = { saude: 'Saúde', documentos: 'Documentos', escola: 'Escola', contatos: 'Contatos', rotina: 'Rotina', anotacoes: 'Anotações' };
+var MENSAGENS = {
+  senha_incorreta: 'Usuário ou senha incorretos.', bloqueado: 'Muitas tentativas. Aguarde 15 minutos.',
+  sessao_expirada: 'Sessão encerrada. Entre novamente.', card_bloqueado: 'O card foi bloqueado. Digite a senha novamente.',
+  sem_permissao: 'Seu perfil permite apenas consultar.', nome_invalido: 'Informe um nome de até 80 caracteres.',
+  texto_longo: 'O texto passa de 1.000 caracteres.', link_invalido: 'Use um link do Google Drive ou Google Docs.',
+  sem_conexao: 'Sem resposta do servidor. Verifique a internet.',
+  campo_obrigatorio: 'Preencha os campos obrigatórios.', data_invalida: 'Data inválida.', campo_longo: 'Um campo passa de 200 caracteres.',
+  numero_invalido: 'Use só números: peso em kg (0,3 a 300) e altura em cm (20 a 250).'
+};
+var sessao = null, cardAberto = null, salvando = false, saiuEm = 0, toque = Date.now(), contato = 0;
+var tela = document.getElementById('tela'), aviso = document.getElementById('aviso');
+
+function el(tag, attrs, filhos) {
+  var e = document.createElement(tag);
+  Object.keys(attrs || {}).forEach(function (k) {
+    if (k.slice(0, 2) === 'on') e.addEventListener(k.slice(2), attrs[k]);
+    else e.setAttribute(k, attrs[k]);
+  });
+  [].concat(filhos || []).forEach(function (f) { if (f) e.append(f); });
+  return e;
+}
+function botao(texto, acao, classe) { return el('button', { type: 'button', class: classe || '', onclick: acao }, texto); }
+function mostrar(filhos) { tela.replaceChildren.apply(tela, filhos.filter(Boolean)); window.scrollTo(0, 0); }
+function avisar(t) { aviso.textContent = t; if (t) setTimeout(function () { if (aviso.textContent === t) aviso.textContent = ''; }, 6000); }
+
+async function api(dados, semTroca) {
+  if (dados.acao === 'salvar') { if (salvando) return null; salvando = true; }
+  avisar(''); contato = Date.now();
+  var r;
+  try {
+    var resp = await fetch(window.API_URL, { method: 'POST', body: JSON.stringify(Object.assign({ token: sessao && sessao.token }, dados)) });
+    r = await resp.json();
+  } catch (e) { r = { erro: 'sem_conexao' }; }
+  if (dados.acao === 'salvar') salvando = false;
+  if (r.erro) {
+    if (r.erro === 'sessao_expirada') { sessao = null; telaEntrada(); }
+    if (r.erro === 'card_bloqueado' && !semTroca) telaSenha(cardAberto);
+    avisar(MENSAGENS[r.erro] || 'Não foi possível concluir.');
+    return null;
+  }
+  return r;
+}
+
+function campo(rotulo, id, attrs) {
+  return [el('label', { for: id }, rotulo), el('input', Object.assign({ id: id }, attrs))];
+}
+
+function telaEntrada() {
+  cardAberto = null; document.title = 'Família';
+  var f = el('form', { onsubmit: async function (ev) {
+    ev.preventDefault();
+    var r = await api({ acao: 'entrar', usuario: f.querySelector('#u').value, senha: f.querySelector('#s').value });
+    if (r) { sessao = r; telaInicio(); }
+  } }, [].concat(
+    campo('Usuário', 'u', { autocomplete: 'username', autocapitalize: 'none', required: '' }),
+    campo('Senha', 's', { type: 'password', autocomplete: 'current-password', required: '' }),
+    el('button', { class: 'principal' }, 'Entrar')));
+  f.className = 'item';
+  mostrar([el('h1', {}, 'Família'), f]);
+}
+
+function icone(card) {
+  var caixa = el('span', { class: 'icone', 'aria-hidden': 'true' }, NOMES[card][0]);
+  var img = el('img', { src: 'icons/' + card + '.png', alt: '' });
+  img.addEventListener('load', function () { caixa.replaceChildren(img); });
+  return caixa;
+}
+
+function telaInicio() {
+  if (cardAberto && sessao.protegidos.indexOf(cardAberto) >= 0) api({ acao: 'bloquear', card: cardAberto });
+  cardAberto = null; document.title = sessao.titulo;
+  var grade = el('div', { class: 'grade' }, Object.keys(NOMES).map(function (c) {
+    return el('button', { type: 'button', onclick: function () { abrir(c); } }, [icone(c), el('span', {}, NOMES[c]),
+      el('small', {}, sessao.protegidos.indexOf(c) >= 0 ? 'Pede senha' : '')]);
+  }));
+  mostrar([el('div', { class: 'linha' }, [el('h1', { class: 'cresce' }, sessao.titulo),
+    botao('Sair', async function () { await api({ acao: 'sair' }); sessao = null; telaEntrada(); })]), grade]);
+}
+
+function abrir(card) {
+  cardAberto = card;
+  if (sessao.protegidos.indexOf(card) >= 0) telaSenha(card); else telaCard(card);
+}
+
+function telaSenha(card) {
+  if (!sessao || !card) return;
+  var f = el('form', { class: 'item', onsubmit: async function (ev) {
+    ev.preventDefault();
+    if (await api({ acao: 'desbloquear', card: card, senha: f.querySelector('#c').value })) telaCard(card);
+  } }, [].concat(el('h2', {}, NOMES[card]),
+    campo('Senha do card', 'c', { type: 'password', autocomplete: 'off', required: '' }),
+    el('button', { class: 'principal' }, 'Abrir'), botao('Cancelar', function () { cardAberto = null; telaInicio(); })));
+  mostrar([f]);
+}
+
+function semAcento(t) { return t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+
+/** Monta o texto sem usar HTML: só os trechos entre ** viram negrito. */
+function formatado(texto) {
+  return el('p', { class: 'texto' }, texto.split(/\*\*([\s\S]+?)\*\*/).map(function (t, i) {
+    return i % 2 ? el('strong', {}, t) : t;
+  }));
+}
+
+async function telaCard(card, naLixeira) {
+  if (card === 'saude') return telaSaude(null, naLixeira);
+  var r = await api({ acao: naLixeira ? 'lixeira' : 'listar', card: card });
+  if (!r) return;
+  var admin = sessao.papel === 'admin';
+  var lista = el('div', { class: 'lista' }), busca = el('input', { type: 'search', placeholder: 'Buscar em ' + NOMES[card], 'aria-label': 'Buscar em ' + NOMES[card], oninput: desenhar });
+  function desenhar() {
+    var q = semAcento(busca.value);
+    var itens = r.itens.filter(function (i) { return semAcento(i.nome + ' ' + i.texto.replace(/\*\*/g, '')).indexOf(q) >= 0; });
+    lista.replaceChildren.apply(lista, itens.length ? itens.map(function (i) {
+      return el('article', { class: 'item' }, [el('h2', {}, i.nome), formatado(i.texto),
+        !naLixeira && /^https:\/\/(drive|docs)\.google\.com\//.test(i.link) &&
+          el('a', { class: 'botao principal', href: i.link, target: '_blank', rel: 'noopener noreferrer' }, 'Abrir no Google Drive'),
+        admin && el('div', { class: 'linha' }, naLixeira ? [botao('Restaurar', async function () {
+          if (await api({ acao: 'restaurar', card: card, id: i.id })) telaCard(card, true);
+        }, 'cresce')] : [botao('Editar', function () { telaEditar(card, i); }, 'cresce'),
+          botao('Excluir', async function () {
+            if (confirm('Mover "' + i.nome + '" para a lixeira?') && await api({ acao: 'excluir', card: card, id: i.id })) telaCard(card);
+          }, 'cresce')])]);
+    }) : [el('p', {}, r.itens.length ? 'Nada encontrado.' : (naLixeira ? 'A lixeira está vazia.' : 'Nenhum registro.'))]);
+  }
+  desenhar();
+  mostrar([el('div', { class: 'linha' }, [botao('←', function () { if (naLixeira) telaCard(card); else telaInicio(); }),
+    el('h1', { class: 'cresce' }, NOMES[card] + (naLixeira ? ' (lixeira)' : ''))]), busca, lista,
+    admin && !naLixeira && botao('+ Novo registro', function () { telaEditar(card, {}); }, 'principal'),
+    admin && !naLixeira && botao('Lixeira', function () { telaCard(card, true); })]);
+}
+
+/** Formulário usado por todos os cards. campos: [chave, rótulo, formato, obrigatório] */
+function formulario(card, titulo, campos, valores, montar, voltar) {
+  var entradas = {}, partes = [];
+  campos.forEach(function (c) {
+    var chave = c[0], formato = c[2], id = 'f-' + chave, e;
+    if (formato === 'longo') e = el('textarea', { id: id, maxlength: '2000' });
+    else e = el('input', { id: id, type: { data: 'date', link: 'url' }[formato] || 'text' });
+    if (formato === 'texto') e.setAttribute('maxlength', chave === 'nome' && card !== 'saude' ? '80' : '200');
+    if (formato === 'numero') e.setAttribute('inputmode', 'decimal');
+    if (formato === 'link') e.setAttribute('placeholder', 'Cole o link (opcional)');
+    if (c[3]) e.setAttribute('required', '');
+    e.value = formato === 'numero' ? (valores[chave] || '').replace('.', ',') : valores[chave] || '';
+    entradas[chave] = e;
+    partes.push(el('label', { for: id }, c[1] + (c[3] ? ' *' : '')));
+    if (formato !== 'longo') return partes.push(e);
+    var contador = el('p', { class: 'contador' });
+    function contar() { contador.textContent = e.value.replace(/\*\*/g, '').length + ' / 1.000'; }
+    e.addEventListener('input', contar); contar();
+    var negrito = botao('N', function () {
+      var a = e.selectionStart, b = e.selectionEnd, sel = e.value.slice(a, b);
+      if (!sel.trim()) return avisar('Selecione primeiro o trecho.');
+      e.setRangeText('**' + sel + '**', a, b, 'select'); contar();
+    });
+    negrito.setAttribute('aria-label', 'Negrito em ' + c[1]);
+    partes.push(el('div', {}, negrito), e, contador);
+  });
+  var senha = el('input', { id: 'sc', type: 'password', autocomplete: 'off' });
+  var pedido = el('div', { hidden: '' }, [el('label', { for: 'sc' }, 'O card foi bloqueado. Digite a senha do card e salve de novo.'), senha]);
+  var f = el('form', { class: 'item', 'data-edicao': '', onsubmit: async function (ev) {
+    ev.preventDefault();
+    if (!pedido.hidden) {
+      if (!await api({ acao: 'desbloquear', card: card, senha: senha.value }, true)) return;
+      pedido.hidden = true;
+    }
+    var v = {};
+    Object.keys(entradas).forEach(function (k) { v[k] = entradas[k].value; });
+    if (await api(montar(v), true)) return voltar();
+    if (aviso.textContent === MENSAGENS.card_bloqueado) pedido.hidden = false;
+  } }, partes.concat(pedido, el('button', { class: 'principal' }, 'Salvar'), botao('Cancelar', voltar)));
+  mostrar([el('h1', {}, titulo), f]);
+}
+
+function telaEditar(card, item) {
+  formulario(card, item.id ? 'Editar registro' : 'Novo registro',
+    [['nome', 'Nome', 'texto', 1], ['texto', 'Texto', 'longo'], ['link', 'Link do Google Drive', 'link']], item,
+    function (v) { return { acao: 'salvar', card: card, id: item.id, nome: v.nome, texto: v.texto, link: v.link }; },
+    function () { telaCard(card); });
+}
+
+// ----- Saúde -----
+function dataBR(v) { return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v.split('-').reverse().join('/') : v; }
+
+/** Um registro de saúde, só com os campos preenchidos. */
+function detalhes(def, r) {
+  return def.campos.filter(function (c) { return r[c[0]]; }).map(function (c) {
+    if (c[2] === 'link') {
+      return /^https:\/\/(drive|docs)\.google\.com\//.test(r[c[0]]) &&
+        el('a', { class: 'botao principal', href: r[c[0]], target: '_blank', rel: 'noopener noreferrer' }, 'Abrir no Google Drive');
+    }
+    if (c[2] === 'longo') return el('div', {}, [el('small', {}, c[1]), formatado(r[c[0]])]);
+    return el('div', {}, [el('small', {}, c[1]), el('p', { class: 'texto' }, c[2] === 'data' ? dataBR(r[c[0]]) : c[2] === 'numero' ? r[c[0]].replace('.', ',') : r[c[0]])]);
+  });
+}
+
+function combina(def, r, busca) {
+  var tudo = def.nome + ' ' + def.campos.map(function (c) {
+    if (c[2] === 'link') return '';
+    return c[2] === 'data' ? dataBR(r[c[0]]) : r[c[0]].replace(/\*\*/g, '');
+  }).join(' ');
+  return semAcento(tudo).indexOf(semAcento(busca)) >= 0;
+}
+
+/** Mais recentes primeiro quando há data; senão, ordem alfabética. */
+function ordenar(def, itens) {
+  var temData = def.campos.some(function (c) { return c[0] === 'data' || c[0] === 'inicio'; });
+  var chave = def.campos[0][0];
+  return itens.slice().sort(function (a, b) {
+    return temData ? (b.data || b.inicio || '').localeCompare(a.data || a.inicio || '') : a[chave].localeCompare(b[chave], 'pt-BR');
+  });
+}
+
+function registro(def, r, naLixeira, comTipo) {
+  var recarregar = function () { telaSaude(def.tipo, naLixeira); };
+  var alterar = async function (acao) {
+    if (await api({ acao: acao, card: 'saude', tipo: def.tipo, id: r.id })) recarregar();
+  };
+  return el('article', { class: 'item' }, [comTipo && el('h2', {}, def.nome)].concat(detalhes(def, r),
+    sessao.papel === 'admin' && el('div', { class: 'linha' }, naLixeira ? [botao('Restaurar', function () { alterar('restaurar'); }, 'cresce')]
+      : [botao('Editar', function () { editarSaude(def, r); }, 'cresce'),
+        botao('Excluir', function () { if (confirm('Mover este registro para a lixeira?')) alterar('excluir'); }, 'cresce')])));
+}
+
+function editarSaude(def, r) {
+  var voltar = function () { telaSaude(def.tipo === 'ficha' ? null : def.tipo); };
+  formulario('saude', def.tipo === 'ficha' ? def.nome : (r.id ? 'Editar: ' : 'Novo: ') + def.nome, def.campos, r,
+    function (v) { return { acao: 'salvar', card: 'saude', tipo: def.tipo, id: r.id, dados: v }; }, voltar);
+}
+
+// ----- Gráficos (desenhados em SVG, sem bibliotecas externas) -----
+function svg(tag, attrs, texto) {
+  var e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  Object.keys(attrs).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+  if (texto) e.textContent = texto;
+  return e;
+}
+
+// ----- Comparação com a OMS (método LMS) -----
+var DIAS_MES = 30.4375;
+
+/** L, M e S para a idade em dias, ou null fora da faixa da referência. */
+function lms(chave, dias) {
+  var ref = window.OMS[chave], tab = dias <= 1826 ? ref.dias : ref.meses, idade = dias <= 1826 ? dias : dias / DIAS_MES;
+  if (idade < 0 || idade > tab[tab.length - 1][0]) return null;
+  var i = 1;
+  while (i < tab.length - 1 && tab[i][0] < idade) i++;
+  var a = tab[i - 1], b = tab[i], f = Math.max(0, Math.min(1, (idade - a[0]) / (b[0] - a[0])));
+  return { l: a[1] + (b[1] - a[1]) * f, m: a[2] + (b[2] - a[2]) * f, s: a[3] + (b[3] - a[3]) * f };
+}
+
+function valorEmZ(p, z) { return p.l ? p.m * Math.pow(1 + p.l * p.s * z, 1 / p.l) : p.m * Math.exp(p.s * z); }
+
+/** Escore z; além de ±3 usa o ajuste linear da OMS (muda peso e IMC; na altura L = 1). */
+function escoreZ(p, v) {
+  var z = p.l ? (Math.pow(v / p.m, p.l) - 1) / (p.l * p.s) : Math.log(v / p.m) / p.s;
+  if (z > 3) return 3 + (v - valorEmZ(p, 3)) / (valorEmZ(p, 3) - valorEmZ(p, 2));
+  if (z < -3) return -3 + (v - valorEmZ(p, -3)) / (valorEmZ(p, -2) - valorEmZ(p, -3));
+  return z;
+}
+
+/** Percentil da distribuição normal (aproximação de Abramowitz e Stegun). */
+function percentil(z) {
+  var t = 1 / (1 + 0.2316419 * Math.abs(z));
+  var q = 0.3989423 * Math.exp(-z * z / 2) * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
+  var p = 100 * (z > 0 ? 1 - q : q);
+  return p < 1 ? 'menor que 1' : p > 99 ? 'maior que 99' : String(Math.round(p));
+}
+
+function idadeTexto(dias) {
+  var m = Math.floor(dias / DIAS_MES + 0.01), a = Math.floor(m / 12);
+  m %= 12;
+  return (a ? a + (a > 1 ? ' anos' : ' ano') : '') + (a && m ? ' e ' : '') + (m || !a ? m + (m === 1 ? ' mês' : ' meses') : '');
+}
+
+/** Medidas ao longo do tempo; com a data de nascimento, sobre as curvas da OMS por idade. */
+function grafico(titulo, registros, chave, nascimento, semMedidas) {
+  var nasc = nascimento ? Date.parse(nascimento) : NaN, comOMS = !isNaN(nasc);
+  var pts = registros.filter(function (r) { return r.data && Number(r[chave]) > 0; })
+    .map(function (r) {
+      var t = Date.parse(r.data);
+      return { x: comOMS ? (t - nasc) / 864e5 : t / 864e5, v: Number(r[chave]), d: dataBR(r.data) };
+    })
+    .filter(function (p) { return !comOMS || p.x >= 0; })
+    .sort(function (a, b) { return a.x - b.x; });
+  var caixa = el('article', { class: 'item grafico' }, el('h2', {}, titulo));
+  if (!pts.length) { caixa.append(el('p', {}, semMedidas || 'Sem medidas registradas.')); return caixa; }
+
+  var x0 = pts[0].x, x1 = pts[pts.length - 1].x, curvas = [];
+  if (comOMS) { // janela de pelo menos um ano, com folga de dois meses
+    x0 = Math.max(0, x0 - 61); x1 = Math.max(x1 + 61, x0 + 365);
+    var idades = [];
+    for (var i = 0; i <= 60; i++) idades.push(x0 + (x1 - x0) * i / 60);
+    curvas = [-2, 0, 2].map(function (z) {
+      return { z: z, pts: idades.map(function (d) { var p = lms(chave, d); return p && { x: d, v: valorEmZ(p, z) }; }).filter(Boolean) };
+    }).filter(function (c) { return c.pts.length > 1; });
+  }
+  var vs = pts.map(function (p) { return p.v; });
+  curvas.forEach(function (c) { c.pts.forEach(function (p) { vs.push(p.v); }); });
+  var min = Math.min.apply(null, vs), max = Math.max.apply(null, vs);
+  var folga = (max - min) * 0.08 || 1, base = Math.max(0, min - folga), topo = max + folga;
+  function x(v) { return x1 === x0 ? 180 : 48 + (v - x0) / (x1 - x0) * 244; }
+  function y(v) { return 170 - (v - base) / (topo - base) * 150; }
+  function num(v) { return String(Math.round(v * 10) / 10).replace('.', ','); }
+  function linha(lista, classe) {
+    return svg('polyline', { class: classe, points: lista.map(function (p) { return x(p.x) + ',' + y(p.v); }).join(' ') });
+  }
+
+  var g = svg('svg', { viewBox: '0 0 340 200', role: 'img', 'aria-label': titulo + ': ' +
+    pts.map(function (p) { return num(p.v) + ' em ' + p.d; }).join('; ') });
+  [base, (base + topo) / 2, topo].forEach(function (v) {
+    g.append(svg('line', { x1: 40, x2: 292, y1: y(v), y2: y(v), class: 'guia' }),
+      svg('text', { x: 36, y: y(v) + 4, 'text-anchor': 'end' }, num(v)));
+  });
+  curvas.forEach(function (c) {
+    var fim = c.pts[c.pts.length - 1];
+    g.append(linha(c.pts, c.z ? 'ref' : 'ref mediana'),
+      svg('text', { x: x(fim.x) + 3, y: y(fim.v) + 4 }, c.z ? (c.z > 0 ? '+2 DP' : '−2 DP') : 'mediana'));
+  });
+  g.append(linha(pts, 'curva'));
+  pts.forEach(function (p) {
+    var c = svg('circle', { cx: x(p.x), cy: y(p.v), r: 4 });
+    c.append(svg('title', {}, num(p.v) + ' em ' + p.d));
+    g.append(c);
+  });
+  var rotulo = function (v, p) { return comOMS ? idadeTexto(v) : p.d; };
+  if (x1 === x0) g.append(svg('text', { x: 180, y: 192, 'text-anchor': 'middle' }, pts[0].d));
+  else g.append(svg('text', { x: 48, y: 192 }, rotulo(x0, pts[0])), svg('text', { x: 292, y: 192, 'text-anchor': 'end' }, rotulo(x1, pts[pts.length - 1])));
+
+  var u = pts[pts.length - 1];
+  caixa.append(g, el('small', {}, 'Última medida: ' + num(u.v) + ' em ' + u.d));
+  if (!comOMS) caixa.append(el('small', {}, 'Para comparar com a OMS, preencha a data de nascimento na ficha fixa.'));
+  else {
+    var p = lms(chave, u.x);
+    if (!p) caixa.append(el('p', { class: 'texto' }, 'Idade fora da faixa da referência da OMS para esta medida.'));
+    else {
+      var z = escoreZ(p, u.v);
+      caixa.append(el('p', { class: 'texto' }, 'Aos ' + idadeTexto(u.x) + ': escore z ' + (z > 0 ? '+' : '') +
+        z.toFixed(2).replace('.', ',') + ' (percentil ' + percentil(z) + '). Mediana para a idade: ' + num(p.m) + '.'));
+    }
+    caixa.append(el('small', {}, 'Referência: OMS, meninos. A interpretação cabe ao pediatra.'));
+  }
+  return caixa;
+}
+
+/** IMC (kg/m²) dos registros que têm peso e altura na mesma data. */
+function comIMC(registros) {
+  return registros.filter(function (r) { return Number(r.peso) > 0 && Number(r.altura) > 0; })
+    .map(function (r) { return { data: r.data, imc: Number(r.peso) / Math.pow(Number(r.altura) / 100, 2) }; });
+}
+
+// ----- Ficha de emergência: só leitura, reúne o que importa numa urgência -----
+function hojeISO() {
+  var d = new Date();
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+}
+
+function telaEmergencia(dados) {
+  var hoje = hojeISO();
+  function def(tipo) { return sessao.saude.filter(function (d) { return d.tipo === tipo; })[0]; }
+  function secao(titulo, itens, desenhar, vazio) {
+    return el('article', { class: 'item' }, [el('h2', {}, titulo)].concat(itens.length
+      ? itens.map(function (r) { return el('div', { class: 'bloco' }, desenhar(r)); }) : el('p', {}, vazio)));
+  }
+  var emUso = dados.medicamentos.filter(function (m) {
+    return (!m.inicio || m.inicio <= hoje) && (!m.fim || m.fim >= hoje);
+  });
+  mostrar([el('div', { class: 'linha' }, [botao('←', function () { telaSaude(); }), el('h1', { class: 'cresce' }, 'Emergência')]),
+    secao('Dados principais', dados.ficha, function (r) { return detalhes(def('ficha'), r); }, 'Ficha fixa ainda não preenchida.'),
+    secao('Alergias', ordenar(def('alergias'), dados.alergias), function (r) { return detalhes(def('alergias'), r); }, 'Nenhuma alergia registrada.'),
+    secao('Medicamentos em uso', ordenar(def('medicamentos'), emUso), function (r) { return detalhes(def('medicamentos'), r); }, 'Nenhum medicamento em uso registrado.'),
+    secao('Contatos médicos', ordenar(def('contatos'), dados.contatos), function (r) {
+      var numero = (r.telefone || '').replace(/[^\d+]/g, '');
+      return detalhes(def('contatos'), r).concat(numero && el('a', { class: 'botao principal', href: 'tel:' + numero }, 'Ligar'));
+    }, 'Nenhum contato registrado.')]);
+}
+
+/** Sem tipo: ficha fixa, subcards e busca em tudo. Com tipo: lista daquele assunto. */
+async function telaSaude(tipo, naLixeira) {
+  var resp = await api({ acao: naLixeira ? 'lixeira' : 'listar', card: 'saude' });
+  if (!resp) return;
+  var admin = sessao.papel === 'admin', dados = resp.dados;
+  var ficha = sessao.saude.filter(function (d) { return d.tipo === 'ficha'; })[0];
+  var tipos = sessao.saude.filter(function (d) { return d.tipo !== 'ficha'; });
+  var def = tipos.filter(function (d) { return d.tipo === tipo; })[0];
+  var rotulo = 'Buscar em ' + (def ? def.nome : 'Saúde');
+  var lista = el('div', { class: 'lista' });
+  var busca = el('input', { type: 'search', placeholder: rotulo, 'aria-label': rotulo, oninput: desenhar });
+
+  function achados(d, comTipo) {
+    return ordenar(d, dados[d.tipo]).filter(function (r) { return combina(d, r, busca.value); })
+      .map(function (r) { return registro(d, r, naLixeira, comTipo); });
+  }
+  function desenhar() {
+    var partes;
+    if (def || naLixeira || busca.value) {
+      partes = def ? achados(def) : [].concat.apply([], tipos.map(function (d) { return achados(d, true); }));
+      if (!partes.length) partes = [el('p', {}, busca.value ? 'Nada encontrado.' : (naLixeira ? 'A lixeira está vazia.' : 'Nenhum registro.'))];
+    } else {
+      var f = dados.ficha[0] || {};
+      partes = [botao('Ficha de emergência', function () { telaEmergencia(dados); }, 'emergencia'),
+        el('article', { class: 'item ficha' }, [el('h2', {}, ficha.nome)].concat(
+        dados.ficha[0] ? detalhes(ficha, f) : el('p', {}, 'Ainda não preenchida.'),
+        admin && botao('Editar ficha', function () { editarSaude(ficha, f); }))),
+        el('div', { class: 'grade sub' }, tipos.map(function (d) {
+          var n = dados[d.tipo].length;
+          return el('button', { type: 'button', onclick: function () { telaSaude(d.tipo); } },
+            [el('span', {}, d.nome), el('small', {}, n + (n === 1 ? ' registro' : ' registros'))]);
+        }))];
+    }
+    if (tipo === 'crescimento' && !naLixeira && !busca.value) {
+      var nasc = (dados.ficha[0] || {}).nascimento;
+      partes = [grafico('Peso (kg)', dados.crescimento, 'peso', nasc), grafico('Crescimento: altura (cm)', dados.crescimento, 'altura', nasc),
+        grafico('IMC por idade (kg/m²)', comIMC(dados.crescimento), 'imc', nasc, 'Para o IMC, registre peso e altura na mesma data.')].concat(partes);
+    }
+    lista.replaceChildren.apply(lista, partes);
+  }
+  desenhar();
+  var titulo = (def ? def.nome : 'Saúde') + (naLixeira ? ' (lixeira)' : '');
+  mostrar([el('div', { class: 'linha' }, [botao('←', function () {
+    if (naLixeira) telaSaude(tipo); else if (def) telaSaude(); else telaInicio();
+  }), el('h1', { class: 'cresce' }, titulo)]), busca, lista,
+  def && admin && !naLixeira && botao('+ Novo registro', function () { editarSaude(def, {}); }, 'principal'),
+  admin && !naLixeira && botao('Lixeira', function () { telaSaude(tipo, true); })]);
+}
+
+// Fora do app: card protegido é fechado
+document.addEventListener('visibilitychange', function () {
+  if (document.hidden) { saiuEm = Date.now(); return; }
+  // quem está preenchendo um formulário tem 5 minutos, para consultar um papel ou copiar um link
+  var limite = document.querySelector('[data-edicao]') ? 5 * 60000 : 60000;
+  if (sessao && cardAberto && sessao.protegidos.indexOf(cardAberto) >= 0 && Date.now() - saiuEm > limite) telaInicio();
+});
+// Sem toque por 5 minutos, o card protegido fecha
+['pointerdown', 'keydown', 'input'].forEach(function (tipo) {
+  document.addEventListener(tipo, function () {
+    toque = Date.now();
+    // quem está digitando um texto longo mantém a sessão viva no servidor
+    if (sessao && cardAberto && document.querySelector('[data-edicao]') && Date.now() - contato > 120000) {
+      api({ acao: 'manter', card: cardAberto }, true);
+    }
+  });
+});
+setInterval(function () {
+  if (sessao && cardAberto && sessao.protegidos.indexOf(cardAberto) >= 0 && !document.querySelector('[data-edicao]') &&
+      Date.now() - toque > 5 * 60000) telaInicio();
+}, 5000);
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+telaEntrada();

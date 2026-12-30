@@ -231,7 +231,7 @@ function formulario(card, titulo, campos, valores, montar, voltar) {
 
 function telaEditar(card, item) {
   formulario(card, item.id ? 'Editar registro' : 'Novo registro',
-    [['nome', 'Nome', 'texto', 1], ['texto', 'Texto', 'longo'], ['link', 'Link de pasta ou documento', 'link']], item,
+    [['nome', 'Nome', 'texto', 1], ['texto', 'Texto', 'longo'], ['link', 'Link', 'link']], item,
     function (v) { return { acao: 'salvar', card: card, id: item.id, nome: v.nome, texto: v.texto, link: v.link }; },
     function () { telaCard(card); });
 }

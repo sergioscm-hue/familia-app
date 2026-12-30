@@ -52,7 +52,7 @@ function telaEntrada() {
   var f = el('form', { onsubmit: async function (ev) {
     ev.preventDefault();
     var r = await api({ acao: 'entrar', usuario: f.querySelector('#u').value, senha: f.querySelector('#s').value });
-    if (r) { sessao = r; telaInicio(); }
+    if (r) { sessao = r; sessao.usuario = f.querySelector('#u').value.trim().toLowerCase(); telaInicio(); }
   } }, [].concat(
     campo('Usuário', 'u', { autocomplete: 'username', autocapitalize: 'none', required: '' }),
     campo('Senha', 's', { type: 'password', autocomplete: 'current-password', required: '' }),
@@ -84,15 +84,55 @@ function abrir(card) {
   if (sessao.protegidos.indexOf(card) >= 0) telaSenha(card); else telaCard(card);
 }
 
-function telaSenha(card) {
+async function telaSenha(card) {
   if (!sessao || !card) return;
+  var usuario = sessao.usuario, pode = await Bio.disponivel(), ativa = pode && Bio.ativa(usuario);
+  if (!sessao || cardAberto !== card) return;
+  var marcar = el('input', { type: 'checkbox', id: 'bio' });
   var f = el('form', { class: 'item', onsubmit: async function (ev) {
     ev.preventDefault();
-    if (await api({ acao: 'desbloquear', card: card, senha: f.querySelector('#c').value })) telaCard(card);
+    var senha = f.querySelector('#c').value;
+    if (!await api({ acao: 'desbloquear', card: card, senha: senha })) return;
+    if (marcar.checked) telaAtivarDigital(card, senha); else telaCard(card);
   } }, [].concat(el('h2', {}, NOMES[card]),
+    ativa && botao('Abrir com a digital', function () { abrirComDigital(card); }, 'principal'),
     campo('Senha do card', 'c', { type: 'password', autocomplete: 'off', required: '' }),
-    el('button', { class: 'principal' }, 'Abrir'), botao('Cancelar', function () { cardAberto = null; telaInicio(); })));
+    pode && !ativa && el('label', { class: 'opcao' }, [marcar, 'Passar a abrir com a digital neste aparelho']),
+    el('button', { class: ativa ? '' : 'principal' }, 'Abrir com a senha'),
+    ativa && botao('Desativar a digital neste aparelho', function () { Bio.remover(usuario); telaSenha(card); }),
+    botao('Cancelar', function () { cardAberto = null; telaInicio(); })).filter(Boolean));
   mostrar([f]);
+}
+
+async function abrirComDigital(card) {
+  var usuario = sessao.usuario, senha;
+  try { senha = await Bio.senha(usuario); }
+  catch (e) { return avisar('Não foi possível confirmar a digital. Use a senha.'); }
+  if (!sessao || cardAberto !== card) return;
+  if (await api({ acao: 'desbloquear', card: card, senha: senha })) return telaCard(card);
+  // senha trocada na planilha: apaga a antiga para não repetir o erro e bloquear o usuário
+  if (aviso.textContent === MENSAGENS.senha_incorreta) {
+    Bio.remover(usuario); await telaSenha(card);
+    avisar('A senha do card mudou. Digite a nova e ative a digital outra vez.');
+  }
+}
+
+/** Tela própria: o navegador só abre o pedido de biometria a partir de um toque. */
+function telaAtivarDigital(card, senha) {
+  mostrar([el('article', { class: 'item' }, [el('h2', {}, 'Ativar a digital'),
+    el('p', { class: 'texto' }, 'O celular vai pedir sua confirmação, e pode pedir duas vezes. Qualquer digital, PIN ou padrão que desbloqueia este aparelho poderá abrir os cards.'),
+    botao('Confirmar com a digital', async function () {
+      var falha = '';
+      try { await Bio.ativar(sessao.usuario, senha); }
+      catch (e) {
+        if (e.message !== 'sem_prf') return avisar('Ativação não concluída.');
+        falha = 'Este aparelho ou navegador não permite esse recurso. Continue usando a senha.';
+      }
+      if (!sessao || cardAberto !== card) return;
+      await telaCard(card);
+      if (falha) avisar(falha); // depois de abrir o card, que limpa os avisos
+    }, 'principal'),
+    botao('Agora não', function () { telaCard(card); })])]);
 }
 
 function semAcento(t) { return t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }

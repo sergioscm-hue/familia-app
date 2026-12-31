@@ -70,7 +70,7 @@ fieldset.item{margin:0;min-width:0}
 .foto:empty{display:none}
 /* telas baixas: compacta um pouco mais para a tela inicial caber sem rolar */
 @media (max-height:780px){
-  .grade:not(.sub) button{height:92px;padding:4px;gap:4px}
+  .grade:not(.sub) button{height:83px;padding:2px;gap:2px}
   .grade:not(.sub) .icone.com-imagem{width:48px;height:48px}
 }
 .zap{align-self:center}
@@ -107,3 +107,5 @@ fieldset.item{margin:0;min-width:0}
 .nota+.nota{border-top:1px solid var(--azul-borda);padding-top:10px}
 .simnao{border:0;margin:0;padding:0;display:flex;gap:24px;flex-wrap:wrap}.simnao legend{padding:0;margin-bottom:6px}
 .simnao input{width:24px;height:24px;min-height:0;margin:0}
+/* 40px entre o cabeçalho e a agenda (10px do espaçamento padrão + 30px) */
+.item.agenda{margin-top:30px}

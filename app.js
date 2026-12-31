@@ -375,7 +375,6 @@ function formulario(card, titulo, campos, valores, montar, voltar) {
     entradas[chave] = e;
     partes.push(el('label', { for: id }, c[1] + (c[3] ? ' *' : '')));
     if (formato !== 'longo') return partes.push(e);
-    if (card === 'agenda') e.classList.add('curto'); // começa baixa, como a lista; dá para arrastar e aumentar
     var contador = el('p', { class: 'contador' });
     function contar() { contador.textContent = e.value.replace(/\*\*/g, '').length + ' / ' + max.toLocaleString('pt-BR'); }
     e.addEventListener('input', contar); contar();

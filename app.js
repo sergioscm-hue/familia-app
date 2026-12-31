@@ -162,6 +162,7 @@ async function telaCard(card, naLixeira) {
     var itens = r.itens.filter(function (i) { return semAcento(i.nome + ' ' + i.texto.replace(/\*\*/g, '')).indexOf(q) >= 0; });
     lista.replaceChildren.apply(lista, itens.length ? itens.map(function (i) {
       return el('article', { class: 'item' }, [el('h2', {}, i.nome), i.temFoto && quadroFoto(card, i), formatado(i.texto),
+        !naLixeira && card === 'contatos' && zapDoTexto(i.texto) && botaoZap(zapDoTexto(i.texto)),
         !naLixeira && /^https:\/\/(drive|docs)\.google\.com\//.test(i.link) &&
           el('a', { class: 'botao principal', href: i.link, target: '_blank', rel: 'noopener noreferrer' }, 'Visualizar'),
         admin && el('div', { class: 'linha' }, naLixeira ? [botao('Restaurar', async function () {
@@ -395,6 +396,27 @@ function campoFoto(card, item) {
   return campo;
 }
 
+// ----- WhatsApp -----
+/** Número no formato do wa.me (país + DDD + número), ou '' se faltar o DDD. */
+function numeroZap(trecho) {
+  var d = trecho.replace(/\D/g, ''), internacional = trecho.trim().charAt(0) === '+';
+  if (!internacional) d = d.replace(/^0+/, '');
+  if (!internacional && (d.length === 10 || d.length === 11)) return '55' + d;
+  return d.length >= 12 && d.length <= 13 || internacional && d.length >= 10 && d.length <= 15 ? d : '';
+}
+
+/** Primeiro telefone de um texto livre: o primeiro número longo o bastante para ter DDD. */
+function zapDoTexto(texto) {
+  var achados = texto.replace(/\*\*/g, '').match(/\+?\(?\d[\d ().-]{7,}\d/g) || [];
+  for (var i = 0; i < achados.length; i++) if (numeroZap(achados[i])) return numeroZap(achados[i]);
+  return '';
+}
+
+function botaoZap(numero) {
+  return el('a', { class: 'botao zap', href: 'https://wa.me/' + numero, target: '_blank', rel: 'noopener noreferrer' },
+    [el('img', { src: 'icons/whatsapp.png', alt: 'WhatsApp' }), 'Contatar']);
+}
+
 // ----- Saúde -----
 function dataBR(v) { return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v.split('-').reverse().join('/') : v; }
 
@@ -420,6 +442,11 @@ function detalhes(def, r) {
         try { await navigator.clipboard.writeText(r.chave); avisar('Chave copiada. Confira o nome do recebedor antes de pagar.'); }
         catch (e) { avisar('Não foi possível copiar. Selecione a chave e copie.'); }
       }, 'principal')]);
+    if (def.tipo === 'contatos' && c[0] === 'telefone') {
+      var numero = numeroZap(r.telefone.split(/[,;\/]/)[0]); // só o primeiro telefone
+      return el('div', { class: 'bloco' }, [el('div', {}, [el('small', {}, c[1]), el('p', { class: 'texto' }, r.telefone)]),
+        numero ? botaoZap(numero) : el('small', {}, 'Para contatar pelo WhatsApp, inclua o DDD.')]);
+    }
     return el('div', {}, [el('small', {}, c[1]), el('p', { class: 'texto' }, c[2] === 'data' ? dataBR(r[c[0]]) : c[2] === 'numero' ? r[c[0]].replace('.', ',') : r[c[0]])]);
   });
 }
@@ -656,8 +683,7 @@ function telaEmergencia(dados) {
     secao('Alergias', ordenar(def('alergias'), dados.alergias), function (r) { return detalhes(def('alergias'), r); }, 'Nenhuma alergia registrada.'),
     secao('Medicamentos em uso', ordenar(def('medicamentos'), emUso), function (r) { return detalhes(def('medicamentos'), r); }, 'Nenhum medicamento em uso registrado.'),
     secao('Contatos médicos', ordenar(def('contatos'), dados.contatos), function (r) {
-      var numero = (r.telefone || '').replace(/[^\d+]/g, '');
-      return detalhes(def('contatos'), r).concat(numero && el('a', { class: 'botao principal', href: 'tel:' + numero }, 'Ligar'));
+      return detalhes(def('contatos'), r);
     }, 'Nenhum contato registrado.')]);
 }
 

@@ -27,7 +27,7 @@ function botao(texto, acao, classe) { return iconizar(el('button', { type: 'butt
 
 // Ações que aparecem como ícone em todo o app. O texto continua como nome do botão (leitor de tela e dica).
 var ICONES_BOTAO = [['registrar', /^(\+ |Anexar )/], ['salvar', /^Salvar/], ['editar', /^(Editar|Trocar )/],
-  ['lixeira', /^(Lixeira|Eventos excluídos)/], ['delete', /^(Excluir|Fechar|Retirar|Remover)/], ['visualizar', /^(Visualizar|Ver )/]];
+  ['lixeira', /^(Lixeira|Eventos excluídos)/], ['delete', /^(Excluir|Fechar|Cancelar|Retirar|Remover)/], ['visualizar', /^(Visualizar|Ver )/]];
 
 /** legenda: só onde dois ícones iguais ficam juntos e precisam ser distinguidos. */
 function iconizar(e, texto, legenda) {
@@ -250,13 +250,13 @@ function telaEditarDocumentos(itens) {
         texto.setRangeText('**' + sel + '**', a, b, 'select'); contar();
       })), texto, contador,
       el('label', { for: link.id }, 'Link'), link,
-      botao('Remover este documento', function () {
+      iconizar(botao('Remover este documento', function () {
         if (bloco.item.id) {
           if (!confirm('Remover este documento? Ele vai para a lixeira quando você salvar.')) return;
           removidos.push(bloco.item);
         }
         blocos.splice(blocos.indexOf(bloco), 1); bloco.tela.remove();
-      })]);
+      }), 'Remover este documento', 'Remover documento')]);
     blocos.push(bloco); area.append(bloco.tela);
     return nome;
   }
@@ -304,7 +304,7 @@ function telaEditarDocumentos(itens) {
     if (ok) return telaCard('documentos');
     if (aviso.textContent.indexOf(MENSAGENS.card_bloqueado) === 0) pedido.hidden = false;
   } }, [area, botao('+ Adicionar documento', function () { incluir({}).focus(); }), pedido, salvar,
-    botao('Cancelar', function () { telaCard('documentos'); })]);
+    iconizar(botao('Cancelar', function () { telaCard('documentos'); }), 'Cancelar', 'Cancelar')]);
   mostrar([el('h1', {}, 'Editar documentos'), f]);
 }
 
@@ -404,7 +404,7 @@ function campoFoto(card, item) {
   var previa = el('div', { class: 'foto' });
   var arquivo = el('input', { type: 'file', accept: 'image/*', hidden: '' });
   var escolher = botao('Anexar foto', function () { arquivo.click(); }, 'principal');
-  var retirar = botao('Retirar foto', function () { campo.value = ''; arquivo.value = ''; previa.replaceChildren(); atualizar(); });
+  var retirar = iconizar(botao('Retirar foto', function () { campo.value = ''; arquivo.value = ''; previa.replaceChildren(); atualizar(); }), 'Retirar foto', 'Retirar foto');
   function atualizar() {
     var tem = campo.value === undefined ? Boolean(item.temFoto) : Boolean(campo.value);
     iconizar(escolher, tem ? 'Trocar foto' : 'Anexar foto');

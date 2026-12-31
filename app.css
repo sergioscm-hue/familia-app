@@ -43,7 +43,7 @@ fieldset.item{margin:0;min-width:0}
 .trilho{position:relative;height:236px}
 .mes{position:absolute;top:0;bottom:0;border-right:1px dashed #b9c9e6}.mes.alt{background:#f3f6fb}
 .nome-mes{background:#198fec;color:#fff;font-size:16px;font-weight:bold;text-transform:uppercase;letter-spacing:.06em;padding:8px 10px;white-space:nowrap}
-.eixo{position:absolute;left:0;top:130px;height:4px;z-index:1;background:repeating-linear-gradient(90deg,#198fec 0 14px,transparent 14px 22px)}
+.eixo{position:absolute;left:0;top:131px;height:2px;z-index:1;background:repeating-linear-gradient(90deg,#198fec 0 14px,transparent 14px 22px)}
 .ponto{position:absolute;top:132px;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#fff;border:4px solid var(--c);z-index:3}
 .fio{position:absolute;width:2px;height:36px;background:var(--c)}.fio.cima{top:94px}.fio.baixo{top:132px}
 .quando{position:absolute;z-index:2;transform:translateX(-50%);font-size:16px;font-weight:bold;color:#198fec;background:#fff;border-radius:6px;padding:0 4px;white-space:nowrap}

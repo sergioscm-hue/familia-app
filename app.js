@@ -26,7 +26,7 @@ function el(tag, attrs, filhos) {
 function botao(texto, acao, classe) { return iconizar(el('button', { type: 'button', class: classe || '', onclick: acao }), texto); }
 
 // Ações que aparecem como ícone em todo o app. O texto continua como nome do botão (leitor de tela e dica).
-var ICONES_BOTAO = [['registrar', /^(\+ |Anexar )/], ['salvar', /^Salvar/], ['editar', /^(Editar|Trocar )/],
+var ICONES_BOTAO = [['voltar', /^←/], ['registrar', /^(\+ |Anexar )/], ['salvar', /^Salvar/], ['editar', /^(Editar|Trocar )/],
   ['lixeira', /^(Lixeira|Eventos excluídos)/], ['delete', /^(Excluir|Fechar|Cancelar|Retirar|Remover)/], ['visualizar', /^(Visualizar|Ver )/]];
 
 /** legenda: só onde dois ícones iguais ficam juntos e precisam ser distinguidos. */
@@ -34,7 +34,8 @@ function iconizar(e, texto, legenda) {
   var achado = ICONES_BOTAO.filter(function (i) { return i[1].test(texto); })[0];
   if (!achado) { e.textContent = texto; return e; }
   e.classList.add('so-icone');
-  e.setAttribute('aria-label', texto); e.setAttribute('title', texto);
+  var nome = texto === '←' ? 'Voltar' : texto;
+  e.setAttribute('aria-label', nome); e.setAttribute('title', nome);
   e.replaceChildren.apply(e, [el('img', { src: 'icons/botao-' + achado[0] + '.png', alt: '' })]
     .concat(legenda ? el('span', { 'aria-hidden': 'true' }, legenda) : []));
   return e;

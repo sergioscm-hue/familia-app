@@ -411,6 +411,7 @@ function detalhes(def, r) {
       if (def.tipo === 'medicamentos') {
         ver.textContent = c[0] === 'link' ? 'Visualizar Receita' : 'Visualizar Administração';
       }
+      if (def.tipo === 'exames') ver.textContent = c[0] === 'link' ? 'Visualizar Laudo' : 'Visualizar Pedido';
       return dono && !r[dono[0]] ? el('div', { class: 'bloco' }, [el('small', {}, dono[1]), ver]) : ver;
     }
     if (c[2] === 'longo') return el('div', {}, [el('small', {}, c[1]), formatado(r[c[0]])]);

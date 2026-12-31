@@ -86,6 +86,7 @@ function abrirEvento(e) {
   function fechar() { j.close(); j.remove(); }
   j.append.apply(j, [el('small', {}, e.tipo + ' · ' + dataHora(e)), el('h2', {}, e.nome),
     e.descricao ? formatado(e.descricao) : el('p', {}, 'Sem descrição.'),
+    admin && risco(),
     el('div', { class: 'rodape' }, [].concat(admin ? [
       botao('Editar', function () { fechar(); editarEvento(e); }),
       botao('Excluir', async function () {

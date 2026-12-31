@@ -216,13 +216,6 @@ function barraTexto(campo, rotulo, contar) {
 /** Abaixo da lista: adicionar à esquerda, histórico à direita. */
 function rodapeLista(adicionar, historico) { return el('div', { class: 'linha pontas' }, [adicionar, historico].filter(Boolean)); }
 function risco() { return el('hr', { class: 'divisor' }); }
-/** Em todos os cards: texto acima do risco, ícones de função abaixo. Sem ícones, não há risco. */
-function comRisco(partes, temBotoes) {
-  var eLink = function (p) { return p.tagName === 'A' && !p.classList.contains('zap'); };
-  var texto = partes.filter(function (p) { return p && !eLink(p); }), links = partes.filter(function (p) { return p && eLink(p); });
-  return links.length || temBotoes ? texto.concat(risco(), links) : texto;
-}
-
 /** Rótulo e valor; nada se o valor estiver vazio. */
 function dado(rotulo, valor) {
   return valor ? el('div', {}, [el('small', {}, rotulo), el('p', { class: 'texto' }, valor)]) : false;
@@ -249,8 +242,8 @@ async function telaCard(card, naLixeira) {
       var icones = [
         !naLixeira && /^https:\/\/(drive|docs)\.google\.com\//.test(i.link) &&
           iconizar(el('a', { class: 'botao principal', href: i.link, target: '_blank', rel: 'noopener noreferrer' }), 'Visualizar')].filter(Boolean);
-      if (icones.length || admin) partes.push(risco());
-      return el('article', { class: 'item' }, partes.concat(icones,
+      // padrão do app: o risco vem sempre logo antes de Editar e Excluir
+      return el('article', { class: 'item' }, partes.concat(icones, admin && risco(),
         admin && el('div', { class: 'linha' }, naLixeira ? [botao('Restaurar', async function () {
           if (await api({ acao: 'restaurar', card: card, id: i.id })) telaCard(card, true);
         }, 'cresce')] : [botao('Editar', function () { telaEditar(card, i); }, 'cresce'),
@@ -275,9 +268,10 @@ function telaDocumentos(itens) {
     var q = semAcento(busca.value);
     var achados = itens.filter(function (i) { return semAcento(i.nome + ' ' + i.texto.replace(/\*\*/g, '')).indexOf(q) >= 0; });
     lista.replaceChildren.apply(lista, achados.length ? achados.map(function (i) {
-      return el('div', { class: 'bloco' }, [el('h2', {}, i.nome), formatado(i.texto)].concat(comRisco([
+      return el('div', { class: 'bloco' }, [el('h2', {}, i.nome), formatado(i.texto),
+        /^https:\/\/(drive|docs)\.google\.com\//.test(i.link) && risco(), // aqui não há Editar no card: separa o texto do ícone
         /^https:\/\/(drive|docs)\.google\.com\//.test(i.link) &&
-          iconizar(el('a', { class: 'botao principal', href: i.link, target: '_blank', rel: 'noopener noreferrer' }), 'Visualizar')])));
+          iconizar(el('a', { class: 'botao principal', href: i.link, target: '_blank', rel: 'noopener noreferrer' }), 'Visualizar')]);
     }) : [el('p', {}, itens.length ? 'Nada encontrado.' : 'Nenhum documento.')]);
   }
   desenhar();
@@ -659,8 +653,8 @@ function registro(def, r, naLixeira, comTipo) {
     if (await api({ acao: acao, card: 'saude', tipo: def.tipo, id: r.id })) recarregar();
   };
   var admin = sessao.papel === 'admin';
-  // em Medicamentos os links ficam com o texto, e o risco só separa Editar e Excluir
-  var partes = def.tipo === 'medicamentos' ? detalhes(def, r).concat(admin ? risco() : []) : comRisco(detalhes(def, r), admin);
+  // padrão do app: o risco vem sempre logo antes de Editar e Excluir
+  var partes = detalhes(def, r).concat(admin ? risco() : []);
   return el('article', { class: 'item' }, [comTipo && el('h2', {}, def.nome)].concat(partes,
     sessao.papel === 'admin' && el('div', { class: 'linha' }, naLixeira ? [botao('Restaurar', function () { alterar('restaurar'); }, 'cresce')]
       : [botao('Editar', function () { editarSaude(def, r); }, 'cresce'),

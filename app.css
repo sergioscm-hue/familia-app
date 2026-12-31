@@ -7,7 +7,7 @@ h1{margin:0;font-size:24px}h2{margin:0;font-size:18px;overflow-wrap:anywhere}
 label{font-size:16px}
 .opcao{display:flex;gap:10px;align-items:center}.opcao input{width:24px;min-height:24px;margin:0;flex:none}
 input,textarea,select,button,.botao{font:16px Arial,sans-serif;border-radius:10px;border:1px solid var(--azul);min-height:48px;padding:10px 14px;background:#fff;color:#1c1c1c}
-input,textarea,select{width:100%}textarea{height:260px;line-height:1.5}
+input,textarea,select{width:100%}textarea{height:260px;line-height:1.5}textarea.curto{height:48px;resize:vertical}
 button,.botao{color:var(--azul)}
 button{cursor:pointer}
 .principal{background:var(--azul);color:#fff;border-color:var(--azul)}

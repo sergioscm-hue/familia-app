@@ -227,13 +227,16 @@ async function telaCard(card, naLixeira) {
   var lista = el('div', { class: 'lista' }), busca = el('input', { type: 'search', placeholder: 'Buscar em ' + NOMES[card], 'aria-label': 'Buscar em ' + NOMES[card], oninput: desenhar });
   function desenhar() {
     var q = semAcento(busca.value);
-    var itens = r.itens.filter(function (i) { return semAcento(i.nome + ' ' + (i.loja || '') + ' ' + i.texto.replace(/\*\*/g, '')).indexOf(q) >= 0; });
+    var itens = r.itens.filter(function (i) { return semAcento(i.nome + ' ' + (i.loja || '') + ' ' + (i.telefone || '') + ' ' + i.texto.replace(/\*\*/g, '')).indexOf(q) >= 0; });
     lista.replaceChildren.apply(lista, itens.length ? itens.map(function (i) {
-      var presente = sessao.presentes && card === sessao.fotos;
+      var presente = sessao.presentes && card === sessao.fotos, amigo = sessao.amigos && card === 'contatos';
+      // cadastros antigos tinham o telefone dentro do texto
+      var zap = card === 'contatos' && zapDoTexto(i.telefone || i.texto);
       return el('article', { class: 'item' }, [el('h2', {}, i.nome), i.temFoto && quadroFoto(card, i)].concat(
         presente ? [dado('Loja', i.loja), dado('Preço', i.preco && moedaBR(i.preco)), i.texto && el('div', {}, [el('small', {}, 'Observações'), formatado(i.texto)])]
+          : amigo ? [dado('Telefone/Whatsapp', i.telefone), i.texto && el('div', {}, [el('small', {}, 'Observações'), formatado(i.texto)])]
           : formatado(i.texto), [presente && dado('Cadastrado em', i.criado && new Date(i.criado).toLocaleDateString('pt-BR')),
-        !naLixeira && card === 'contatos' && zapDoTexto(i.texto) && botaoZap(zapDoTexto(i.texto)),
+        !naLixeira && zap && botaoZap(zap),
         !naLixeira && /^https:\/\/(drive|docs)\.google\.com\//.test(i.link) &&
           iconizar(el('a', { class: 'botao principal', href: i.link, target: '_blank', rel: 'noopener noreferrer' }), 'Visualizar'),
         admin && el('div', { class: 'linha' }, naLixeira ? [botao('Restaurar', async function () {
@@ -360,6 +363,12 @@ function campoMoeda(e) {
 
 function moedaBR(v) { return Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
 
+/** Telefone que o botão do WhatsApp consiga usar: exige o DDD. */
+function campoFone(e) {
+  e.setAttribute('type', 'tel'); e.setAttribute('maxlength', '200'); e.setAttribute('placeholder', '(21) 99999-9999');
+  e.addEventListener('input', function () { e.setCustomValidity(!e.value || zapDoTexto(e.value) ? '' : 'Informe o telefone com DDD.'); });
+}
+
 /** Formulário usado por todos os cards. campos: [chave, rótulo, formato, obrigatório] */
 function formulario(card, titulo, campos, valores, montar, voltar) {
   var entradas = {}, partes = [];
@@ -397,10 +406,12 @@ function formulario(card, titulo, campos, valores, montar, voltar) {
     if (formato === 'texto') e.setAttribute('maxlength', chave === 'nome' && card !== 'saude' ? '80' : '200');
     if (formato === 'numero') e.setAttribute('inputmode', 'decimal');
     if (formato === 'moeda') campoMoeda(e);
+    if (formato === 'fone') campoFone(e);
     if (formato === 'link') e.setAttribute('placeholder', 'Cole o link (opcional)');
     if (c[3]) e.setAttribute('required', '');
     e.value = formato === 'numero' ? (valores[chave] || '').replace('.', ',') : valores[chave] || '';
     if (formato === 'moeda' && valores[chave]) e.value = 'R$ ' + Number(valores[chave]).toFixed(2).replace('.', ',');
+    if (formato === 'fone') e.dispatchEvent(new Event('input')); // confere o valor já gravado
     entradas[chave] = e;
     partes.push(el('label', { for: id }, c[1] + (c[3] ? ' *' : '')));
     if (formato !== 'longo') return partes.push(e);
@@ -430,10 +441,13 @@ function telaEditar(card, item) {
   var campos = [['nome', 'Nome', 'texto', 1], ['texto', 'Texto', 'longo'], ['link', 'Link', 'link']];
   // só com o Code.gs que sabe guardar loja e preço
   if (sessao.presentes && card === sessao.fotos) campos.splice(1, 1, ['loja', 'Loja', 'texto'], ['preco', 'Preço', 'moeda'], ['texto', 'Observações', 'longo']);
+  if (card === 'contatos') campos[1][1] = 'Observações';
+  // só com o Code.gs que sabe guardar o telefone
+  if (sessao.amigos && card === 'contatos') campos.splice(1, 1, ['telefone', 'Telefone/Whatsapp', 'fone', 1], ['texto', 'Observações', 'longo']);
   // só com o Code.gs que sabe guardar fotos; antes disso a foto se perderia
   if (sessao.fotos === card) campos.push(['foto', 'Foto', 'foto']);
   formulario(card, item.id ? 'Editar registro' : 'Novo registro', campos, item,
-    function (v) { return { acao: 'salvar', card: card, id: item.id, nome: v.nome, texto: v.texto, link: v.link, foto: v.foto, loja: v.loja, preco: v.preco }; },
+    function (v) { return { acao: 'salvar', card: card, id: item.id, nome: v.nome, texto: v.texto, link: v.link, foto: v.foto, loja: v.loja, preco: v.preco, telefone: v.telefone }; },
     function () { telaCard(card); });
 }
 

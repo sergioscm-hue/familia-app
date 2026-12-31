@@ -60,3 +60,4 @@ a.botao{display:flex;align-items:center;justify-content:center;text-decoration:n
 .escolar{--c:#1c4587;--s:rgba(28,69,135,.3)}
 .social{--c:#1d6b35;--s:rgba(29,107,53,.35)}
 .janela small{color:var(--c);font-weight:bold}
+.barra{height:12px;border-radius:6px;background:var(--azul);min-width:6px}

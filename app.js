@@ -248,6 +248,11 @@ function detalhes(def, r) {
         el('a', { class: 'botao principal', href: r[c[0]], target: '_blank', rel: 'noopener noreferrer' }, 'Visualizar');
     }
     if (c[2] === 'longo') return el('div', {}, [el('small', {}, c[1]), formatado(r[c[0]])]);
+    if (c[0] === 'chave') return el('div', {}, [el('small', {}, c[1]), el('p', { class: 'texto' }, r.chave),
+      botao('Copiar chave', async function () {
+        try { await navigator.clipboard.writeText(r.chave); avisar('Chave copiada. Confira o nome do recebedor antes de pagar.'); }
+        catch (e) { avisar('Não foi possível copiar. Selecione a chave e copie.'); }
+      })]);
     return el('div', {}, [el('small', {}, c[1]), el('p', { class: 'texto' }, c[2] === 'data' ? dataBR(r[c[0]]) : c[2] === 'numero' ? r[c[0]].replace('.', ',') : r[c[0]])]);
   });
 }
@@ -305,6 +310,35 @@ function pendencia(def, r) {
       }, 'cresce'),
       botao('Editar', function () { editarSaude(def, r, function () { telaSaude('pendencias'); }); }, 'cresce')])
   ].filter(Boolean));
+}
+
+// ----- Relatórios -----
+/** Consultas por especialidade, da mais à menos frequente. */
+function porEspecialidade(consultas) {
+  var n = {};
+  consultas.forEach(function (r) { var k = r.especialidade || 'Não informada'; n[k] = (n[k] || 0) + 1; });
+  return Object.keys(n).map(function (k) { return [k, n[k]]; })
+    .sort(function (a, b) { return b[1] - a[1] || a[0].localeCompare(b[0], 'pt-BR'); });
+}
+
+function quadroEspecialidades(consultas) {
+  var anos = consultas.map(function (r) { return r.data.slice(0, 4); })
+    .filter(function (a, i, v) { return a && v.indexOf(a) === i; }).sort().reverse();
+  var periodo = el('select', { 'aria-label': 'Período', onchange: desenhar },
+    [el('option', { value: '' }, 'Todo o período')].concat(anos.map(function (a) { return el('option', { value: a }, a); })));
+  var corpo = el('div', { class: 'bloco' });
+  function desenhar() {
+    var sel = consultas.filter(function (r) { return !periodo.value || r.data.slice(0, 4) === periodo.value; });
+    var linhas = porEspecialidade(sel);
+    corpo.replaceChildren.apply(corpo, linhas.length ? linhas.map(function (l) {
+      var barra = el('div', { class: 'barra' });
+      barra.style.width = 100 * l[1] / linhas[0][1] + '%';
+      return el('div', {}, [el('p', { class: 'texto' }, l[0] + ': ' + l[1] + (l[1] === 1 ? ' consulta' : ' consultas') +
+        ' (' + Math.round(100 * l[1] / sel.length) + '%)'), barra]);
+    }).concat(el('small', {}, 'Total: ' + sel.length)) : [el('p', {}, 'Nenhuma consulta registrada.')]);
+  }
+  desenhar();
+  return el('article', { class: 'item' }, [el('h2', {}, 'Especialidades mais utilizadas'), periodo, corpo]);
 }
 
 // ----- Gráficos (desenhados em SVG, sem bibliotecas externas) -----
@@ -466,7 +500,8 @@ async function telaSaude(tipo, naLixeira) {
   // só existe com o Code.gs que tem a marcação de resolvido
   var temPendencias = consultas && consultas.campos.some(function (c) { return c[2] === 'check'; });
   var verPendencias = tipo === 'pendencias';
-  var nome = verPendencias ? 'Pendências' : def ? def.nome : 'Saúde';
+  var verRelatorios = tipo === 'relatorios';
+  var nome = verRelatorios ? 'Relatórios' : verPendencias ? 'Pendências' : def ? def.nome : 'Saúde';
   var rotulo = 'Buscar em ' + nome;
   var lista = el('div', { class: 'lista' });
   var busca = el('input', { type: 'search', placeholder: rotulo, 'aria-label': rotulo, oninput: desenhar });
@@ -477,7 +512,12 @@ async function telaSaude(tipo, naLixeira) {
   }
   function desenhar() {
     var partes;
-    if (verPendencias) {
+    if (verRelatorios) {
+      var quando = (dados.ficha[0] || {}).nascimento;
+      partes = [quadroEspecialidades(dados.consultas), grafico('Peso (kg)', dados.crescimento, 'peso', quando),
+        grafico('Crescimento: altura (cm)', dados.crescimento, 'altura', quando),
+        grafico('IMC por idade (kg/m²)', comIMC(dados.crescimento), 'imc', quando, 'Para o IMC, registre peso e altura na mesma data.')];
+    } else if (verPendencias) {
       partes = pendentes(dados.consultas).filter(function (r) { return combina(consultas, r, busca.value); })
         .map(function (r) { return pendencia(consultas, r); });
       if (!partes.length) partes = [el('p', {}, busca.value ? 'Nada encontrado.' : 'Nenhuma pendência.')];
@@ -500,6 +540,8 @@ async function telaSaude(tipo, naLixeira) {
         partes[partes.length - 1].append(el('button', { type: 'button', onclick: function () { telaSaude('pendencias'); } },
           [el('span', {}, 'Pendências'), el('small', {}, p + (p === 1 ? ' pendência' : ' pendências'))]));
       }
+      partes[partes.length - 1].append(el('button', { type: 'button', onclick: function () { telaSaude('relatorios'); } },
+        [el('span', {}, 'Relatórios'), el('small', {}, 'Especialidades e gráficos')]));
     }
     if (tipo === 'crescimento' && !naLixeira && !busca.value) {
       var nasc = (dados.ficha[0] || {}).nascimento;
@@ -511,10 +553,10 @@ async function telaSaude(tipo, naLixeira) {
   desenhar();
   var titulo = nome + (naLixeira ? ' (lixeira)' : '');
   mostrar([el('div', { class: 'linha' }, [botao('←', function () {
-    if (naLixeira) telaSaude(tipo); else if (def || verPendencias) telaSaude(); else telaInicio();
-  }), el('h1', { class: 'cresce' }, titulo)]), busca, lista,
+    if (naLixeira) telaSaude(tipo); else if (def || verPendencias || verRelatorios) telaSaude(); else telaInicio();
+  }), el('h1', { class: 'cresce' }, titulo)]), !verRelatorios && busca, lista,
   def && admin && !naLixeira && botao('+ Novo registro', function () { editarSaude(def, {}); }, 'principal'),
-  admin && !naLixeira && !verPendencias && botao('Lixeira', function () { telaSaude(tipo, true); })]);
+  admin && !naLixeira && !verPendencias && !verRelatorios && botao('Lixeira', function () { telaSaude(tipo, true); })]);
 }
 
 // Fora do app: card protegido é fechado

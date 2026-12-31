@@ -138,3 +138,6 @@ a.so-icone.so-icone{align-self:flex-start;align-items:flex-start}
 /* tela inicial: mesmo realce dos eventos da agenda (topo azul mais grosso e sombra azul) */
 .grade:not(.sub) button,.item.agenda{border:1px solid var(--azul);border-top-width:5px;box-shadow:0 3px 10px rgba(25,143,236,.3)}
 .item.agenda{padding-top:4px}
+/* "card Aura" em todos os cards: borda superior de destaque e sombra na cor do app */
+.item,.grade button{border:1px solid var(--azul);border-top-width:5px;border-radius:16px;box-shadow:0 3px 10px rgba(25,143,236,.3)}
+.janela{border-top-width:5px;box-shadow:0 3px 14px var(--s,rgba(25,143,236,.3))}

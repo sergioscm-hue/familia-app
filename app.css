@@ -1,4 +1,4 @@
-:root{--azul:#1c4587;--azul-claro:#f3f6fb;--azul-borda:#d5deee}
+:root{--azul:#198fec;--azul-claro:#f3f6fb;--azul-borda:#d5deee}
 *{box-sizing:border-box}
 body{margin:0;background:#f4f6fb;color:#1c1c1c;font-family:Arial,sans-serif}
 main{max-width:480px;margin:0 auto;padding:12px 16px;display:flex;flex-direction:column;gap:10px}
@@ -21,7 +21,7 @@ fieldset.item{margin:0;min-width:0}
 .grade small{font-weight:normal;color:#4a4a4a;font-size:16px}
 .icone{width:56px;height:56px;border-radius:14px;background:var(--azul);color:#fff;display:flex;align-items:center;justify-content:center;font-size:24px}
 .icone img{width:100%;height:100%;object-fit:contain}
-.item{background:#fff;border:1px solid var(--azul-borda);box-shadow:0 2px 8px rgba(28,69,135,.12);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.item{background:#fff;border:1px solid var(--azul-borda);box-shadow:0 2px 8px rgba(25,143,236,.12);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px}
 .texto{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px;line-height:1.5}
 .grade.sub button{height:auto;min-height:78px;gap:2px}
 .grade{gap:10px}
@@ -42,23 +42,23 @@ fieldset.item{margin:0;min-width:0}
 .rolo{overflow-x:auto;overflow-y:hidden}
 .trilho{position:relative;height:236px}
 .mes{position:absolute;top:0;bottom:0;border-right:1px dashed #b9c9e6}.mes.alt{background:#f3f6fb}
-.nome-mes{background:#1c4587;color:#fff;font-size:16px;font-weight:bold;text-transform:uppercase;letter-spacing:.06em;padding:8px 10px;white-space:nowrap}
-.eixo{position:absolute;left:0;top:130px;height:4px;z-index:1;background:repeating-linear-gradient(90deg,#1c4587 0 14px,transparent 14px 22px)}
+.nome-mes{background:#198fec;color:#fff;font-size:16px;font-weight:bold;text-transform:uppercase;letter-spacing:.06em;padding:8px 10px;white-space:nowrap}
+.eixo{position:absolute;left:0;top:130px;height:4px;z-index:1;background:repeating-linear-gradient(90deg,#198fec 0 14px,transparent 14px 22px)}
 .ponto{position:absolute;top:132px;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#fff;border:4px solid var(--c);z-index:3}
 .fio{position:absolute;width:2px;height:36px;background:var(--c)}.fio.cima{top:94px}.fio.baixo{top:132px}
-.quando{position:absolute;z-index:2;transform:translateX(-50%);font-size:16px;font-weight:bold;color:#1c4587;background:#fff;border-radius:6px;padding:0 4px;white-space:nowrap}
+.quando{position:absolute;z-index:2;transform:translateX(-50%);font-size:16px;font-weight:bold;color:#198fec;background:#fff;border-radius:6px;padding:0 4px;white-space:nowrap}
 .quando.cima{top:141px}.quando.baixo{top:102px}
 .evento{position:absolute;height:48px;min-height:48px;padding:4px;font-size:16px;font-weight:bold;color:var(--c);background:var(--azul-claro);border:1px solid var(--c);border-top-width:5px;border-radius:12px;box-shadow:0 3px 10px var(--s);z-index:2;white-space:nowrap}
 .evento.cima{top:46px}.evento.baixo{top:166px}
 .passado{opacity:.6}
 .hoje{position:absolute;top:38px;bottom:0;border-left:2px solid #c0392b;z-index:1}
 .hoje span{position:absolute;bottom:4px;left:0;transform:translateX(-50%);background:#c0392b;color:#fff;font-size:16px;font-weight:bold;padding:2px 8px;border-radius:10px;text-transform:uppercase}
-.seta{position:absolute;top:112px;width:40px;min-height:40px;height:40px;padding:0;border-radius:50%;border:2px solid #1c4587;color:#1c4587;font-size:24px;line-height:1;z-index:4;opacity:.9}
+.seta{position:absolute;top:112px;width:40px;min-height:40px;height:40px;padding:0;border-radius:50%;border:2px solid #198fec;color:#198fec;font-size:24px;line-height:1;z-index:4;opacity:.9}
 .seta.esq{left:4px}.seta.dir{right:4px}
-.janela{width:min(420px,calc(100% - 32px));border:2px solid var(--c,#1c4587);border-radius:16px;padding:16px}
+.janela{width:min(420px,calc(100% - 32px));border:2px solid var(--c,#198fec);border-radius:16px;padding:16px}
 .janela[open]{display:flex;flex-direction:column;gap:10px}.janela::backdrop{background:rgba(0,0,0,.5)}
 .medico{--c:#a61b1b;--s:rgba(166,27,27,.35)}
-.escolar{--c:#1c4587;--s:rgba(28,69,135,.3)}
+.escolar{--c:#198fec;--s:rgba(25,143,236,.3)}
 .social{--c:#1d6b35;--s:rgba(29,107,53,.35)}
 .janela small{color:var(--c);font-weight:bold}
 .barra{height:12px;border-radius:6px;background:var(--azul);min-width:6px}
@@ -75,7 +75,7 @@ fieldset.item{margin:0;min-width:0}
 /* 20px entre os botões da agenda e os cards (10px do espaçamento padrão + 10px) */
 .acoes-agenda{margin-bottom:10px}
 /* vinheta de abertura: a foto entra em caracol, fica e sai, em 5 segundos */
-.vinheta{position:fixed;inset:0;z-index:100;background:#1c4587;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.vinheta{position:fixed;inset:0;z-index:100;background:#198fec;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .vinheta img{max-width:86vw;max-height:76vh;border-radius:24px;opacity:0;animation:caracol 5s ease-in-out forwards}
 @keyframes caracol{
   0%{opacity:0;transform:rotate(-540deg) translateX(45vw) scale(.1)}

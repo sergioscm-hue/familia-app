@@ -152,6 +152,7 @@ async function telaCard(card, naLixeira) {
   if (card === 'saude') return telaSaude(null, naLixeira);
   var r = await api({ acao: naLixeira ? 'lixeira' : 'listar', card: card });
   if (!r) return;
+  if (card === 'documentos' && !naLixeira) return telaDocumentos(r.itens);
   var admin = sessao.papel === 'admin';
   var lista = el('div', { class: 'lista' }), busca = el('input', { type: 'search', placeholder: 'Buscar em ' + NOMES[card], 'aria-label': 'Buscar em ' + NOMES[card], oninput: desenhar });
   function desenhar() {
@@ -174,6 +175,107 @@ async function telaCard(card, naLixeira) {
     el('h1', { class: 'cresce' }, NOMES[card] + (naLixeira ? ' (lixeira)' : ''))]), busca, lista,
     admin && !naLixeira && botao('+ Novo registro', function () { telaEditar(card, {}); }, 'principal'),
     admin && !naLixeira && botao('Lixeira', function () { telaCard(card, true); })]);
+}
+
+// ----- Documentos: um só card com todos, e uma só tela para editá-los -----
+function telaDocumentos(itens) {
+  var admin = sessao.papel === 'admin';
+  var lista = el('article', { class: 'item' });
+  var busca = el('input', { type: 'search', placeholder: 'Buscar em Documentos', 'aria-label': 'Buscar em Documentos', oninput: desenhar });
+  function desenhar() {
+    var q = semAcento(busca.value);
+    var achados = itens.filter(function (i) { return semAcento(i.nome + ' ' + i.texto.replace(/\*\*/g, '')).indexOf(q) >= 0; });
+    lista.replaceChildren.apply(lista, achados.length ? achados.map(function (i) {
+      return el('div', { class: 'bloco' }, [el('h2', {}, i.nome), formatado(i.texto),
+        /^https:\/\/(drive|docs)\.google\.com\//.test(i.link) &&
+          el('a', { class: 'botao principal', href: i.link, target: '_blank', rel: 'noopener noreferrer' }, 'Visualizar')]);
+    }) : [el('p', {}, itens.length ? 'Nada encontrado.' : 'Nenhum documento.')]);
+  }
+  desenhar();
+  mostrar([el('div', { class: 'linha' }, [botao('←', telaInicio), el('h1', { class: 'cresce' }, 'Documentos')]), busca, lista,
+    admin && botao('Editar documentos', function () { telaEditarDocumentos(itens); }, 'principal'),
+    admin && botao('Lixeira', function () { telaCard('documentos', true); })]);
+}
+
+function telaEditarDocumentos(itens) {
+  var blocos = [], removidos = [], seq = 0;
+  var area = el('div', { class: 'lista' });
+
+  function incluir(item) {
+    var n = ++seq;
+    var nome = el('input', { id: 'd-nome-' + n, type: 'text', maxlength: '80', required: '' });
+    var texto = el('textarea', { id: 'd-texto-' + n, maxlength: '2000' });
+    var link = el('input', { id: 'd-link-' + n, type: 'url', placeholder: 'Cole o link (opcional)' });
+    nome.value = item.nome || ''; texto.value = item.texto || ''; link.value = item.link || '';
+    var contador = el('p', { class: 'contador' });
+    function contar() { contador.textContent = texto.value.replace(/\*\*/g, '').length + ' / 1.000'; }
+    texto.addEventListener('input', contar); contar();
+    var bloco = { item: item, ler: function () { return { nome: nome.value.trim(), texto: texto.value, link: link.value.trim() }; } };
+    bloco.tela = el('fieldset', { class: 'item' }, [
+      el('label', { for: nome.id }, 'Nome *'), nome,
+      el('label', { for: texto.id }, 'Texto'),
+      el('div', {}, botao('N', function () {
+        var a = texto.selectionStart, b = texto.selectionEnd, sel = texto.value.slice(a, b);
+        if (!sel.trim()) return avisar('Selecione primeiro o trecho.');
+        texto.setRangeText('**' + sel + '**', a, b, 'select'); contar();
+      })), texto, contador,
+      el('label', { for: link.id }, 'Link'), link,
+      botao('Remover este documento', function () {
+        if (bloco.item.id) {
+          if (!confirm('Remover este documento? Ele vai para a lixeira quando você salvar.')) return;
+          removidos.push(bloco.item);
+        }
+        blocos.splice(blocos.indexOf(bloco), 1); bloco.tela.remove();
+      })]);
+    blocos.push(bloco); area.append(bloco.tela);
+    return nome;
+  }
+  itens.forEach(incluir);
+  if (!itens.length) incluir({});
+
+  var senha = el('input', { id: 'sc', type: 'password', autocomplete: 'off' });
+  var pedido = el('div', { hidden: '' }, [el('label', { for: 'sc' }, 'O card foi bloqueado. Digite a senha do card e salve de novo.'), senha]);
+  var gravando = false;
+
+  /** Envia só o que mudou. O que já foi gravado é anotado, para uma nova tentativa não duplicar. */
+  async function gravar() {
+    for (var i = 0; i < blocos.length; i++) {
+      var it = blocos[i].item, v = blocos[i].ler();
+      if (it.id && v.nome === it.nome && v.texto === it.texto && v.link === it.link) continue;
+      var r = await api(Object.assign({ acao: 'salvar', card: 'documentos', id: it.id }, v), true);
+      if (!r) { if (v.nome) avisar(aviso.textContent + ' (Documento: ' + v.nome + ')'); return false; }
+      if (!it.id) {
+        // o servidor não devolve o id do registro novo: busca para não criar outro se algo falhar adiante
+        var atual = await api({ acao: 'listar', card: 'documentos' }, true);
+        if (!atual) return false;
+        it = atual.itens[atual.itens.length - 1];
+      }
+      blocos[i].item = Object.assign({ id: it.id }, v);
+    }
+    while (removidos.length) {
+      if (!await api({ acao: 'excluir', card: 'documentos', id: removidos[0].id }, true)) return false;
+      removidos.shift();
+    }
+    return true;
+  }
+
+  var salvar = el('button', { class: 'principal' }, 'Salvar tudo');
+  var f = el('form', { class: 'lista', 'data-edicao': '', onsubmit: async function (ev) {
+    ev.preventDefault();
+    if (gravando) return;
+    gravando = true; salvar.textContent = 'Salvando…';
+    var ok = true;
+    if (!pedido.hidden) {
+      ok = Boolean(await api({ acao: 'desbloquear', card: 'documentos', senha: senha.value }, true));
+      if (ok) pedido.hidden = true;
+    }
+    if (ok) ok = await gravar();
+    gravando = false; salvar.textContent = 'Salvar tudo';
+    if (ok) return telaCard('documentos');
+    if (aviso.textContent.indexOf(MENSAGENS.card_bloqueado) === 0) pedido.hidden = false;
+  } }, [area, botao('+ Adicionar documento', function () { incluir({}).focus(); }), pedido, salvar,
+    botao('Cancelar', function () { telaCard('documentos'); })]);
+  mostrar([el('h1', {}, 'Editar documentos'), f]);
 }
 
 /** Formulário usado por todos os cards. campos: [chave, rótulo, formato, obrigatório] */

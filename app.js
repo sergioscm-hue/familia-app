@@ -244,8 +244,10 @@ function detalhes(def, r) {
   return def.campos.filter(function (c) { return r[c[0]] || (c[2] === 'check' && r.orientacoes); }).map(function (c) {
     if (c[2] === 'check') return el('p', { class: 'texto' }, r[c[0]] ? '✓ Pedidos resolvidos' : '☐ Pedidos pendentes');
     if (c[2] === 'link') {
+      // na ficha há três links: cada botão diz o que abre
+      var oque = def.tipo === 'ficha' && { link_sangue: 'tipo sanguíneo', link_plano: 'plano de saúde', link: 'cartão do SUS' }[c[0]];
       return /^https:\/\/(drive|docs)\.google\.com\//.test(r[c[0]]) &&
-        el('a', { class: 'botao principal', href: r[c[0]], target: '_blank', rel: 'noopener noreferrer' }, 'Abrir no Google Drive');
+        el('a', { class: 'botao principal', href: r[c[0]], target: '_blank', rel: 'noopener noreferrer' }, oque ? 'Abrir link: ' + oque : 'Abrir no Google Drive');
     }
     if (c[2] === 'longo') return el('div', {}, [el('small', {}, c[1]), formatado(r[c[0]])]);
     return el('div', {}, [el('small', {}, c[1]), el('p', { class: 'texto' }, c[2] === 'data' ? dataBR(r[c[0]]) : c[2] === 'numero' ? r[c[0]].replace('.', ',') : r[c[0]])]);

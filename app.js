@@ -600,6 +600,18 @@ function porEspecialidade(consultas) {
     .sort(function (a, b) { return b[1] - a[1] || a[0].localeCompare(b[0], 'pt-BR'); });
 }
 
+function quadroNotas(dados) {
+  var notas = dados.consultas.map(function (r) { return { tipo: 'Consulta', quem: r.profissional, r: r }; })
+    .concat(dados.exames.map(function (r) { return { tipo: 'Exame', quem: r.pedido_por || r.clinica, r: r }; }))
+    .filter(function (n) { return /^https:\/\/(drive|docs)\.google\.com\//.test(n.r.link_nota || ''); })
+    .sort(function (a, b) { return b.r.data.localeCompare(a.r.data); });
+  return el('article', { class: 'item' }, [el('h2', {}, 'Notas fiscais')].concat(notas.length ? notas.map(function (n) {
+    return el('div', { class: 'linha nota' }, [el('div', { class: 'cresce' }, [el('p', { class: 'texto' }, n.quem || 'Profissional não informado'),
+      el('small', {}, n.tipo + ' · ' + dataBR(n.r.data))]),
+      iconizar(el('a', { class: 'botao', href: n.r.link_nota, target: '_blank', rel: 'noopener noreferrer' }), 'Visualizar nota fiscal de ' + dataBR(n.r.data))]);
+  }) : el('p', {}, 'Nenhuma nota fiscal cadastrada.')));
+}
+
 function quadroEspecialidades(consultas) {
   var anos = consultas.map(function (r) { return r.data.slice(0, 4); })
     .filter(function (a, i, v) { return a && v.indexOf(a) === i; }).sort().reverse();
@@ -797,7 +809,7 @@ async function telaSaude(tipo, naLixeira) {
     var partes;
     if (verRelatorios) {
       var quando = (dados.ficha[0] || {}).nascimento;
-      partes = [quadroEspecialidades(dados.consultas), grafico('Peso (kg)', dados.crescimento, 'peso', quando),
+      partes = [quadroEspecialidades(dados.consultas), quadroNotas(dados), grafico('Peso (kg)', dados.crescimento, 'peso', quando),
         grafico('Crescimento: altura (cm)', dados.crescimento, 'altura', quando),
         grafico('IMC por idade (kg/m²)', comIMC(dados.crescimento), 'imc', quando, 'Para o IMC, registre peso e altura na mesma data.')];
     } else if (verPendencias) {

@@ -120,4 +120,3 @@ fieldset.item{margin:0;min-width:0}
 .item.opcao-config{flex-direction:row;align-items:center}.opcao-config>.cresce{flex:1;display:flex;flex-direction:column;gap:6px}
 .barra-texto{display:flex;gap:4px;justify-content:flex-start}.barra-texto .so-icone{min-width:36px;min-height:36px}.barra-texto .so-icone img{width:24px;height:24px}
 .texto.forte{font-weight:bold}
-.par-links{display:flex;justify-content:center;align-items:flex-start;gap:40px}

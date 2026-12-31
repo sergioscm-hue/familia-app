@@ -130,3 +130,6 @@ fieldset.item{margin:0;min-width:0}
 .botao.so-icone.zap{align-self:flex-start;align-items:flex-start}
 /* Ficha de emergência: todos os ícones à esquerda */
 .rotulos-azuis .so-icone.so-icone{align-self:flex-start;align-items:flex-start}
+/* ícones de visualizar (links) sempre à esquerda, em todo o app */
+a.so-icone.so-icone{align-self:flex-start;align-items:flex-start}
+.linha.nota{flex-direction:column;align-items:stretch}

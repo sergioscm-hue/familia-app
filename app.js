@@ -26,7 +26,7 @@ function el(tag, attrs, filhos) {
 function botao(texto, acao, classe) { return iconizar(el('button', { type: 'button', class: classe || '', onclick: acao }), texto); }
 
 // Ações que aparecem como ícone em todo o app. O texto continua como nome do botão (leitor de tela e dica).
-var ICONES_BOTAO = [['registrar', /^(\+ |Anexar )/], ['editar', /^(Editar|Trocar )/],
+var ICONES_BOTAO = [['registrar', /^(\+ |Anexar )/], ['salvar', /^Salvar/], ['editar', /^(Editar|Trocar )/],
   ['lixeira', /^(Lixeira|Eventos excluídos)/], ['delete', /^(Excluir|Fechar|Retirar|Remover)/], ['visualizar', /^(Visualizar|Ver )/]];
 
 /** legenda: só onde dois ícones iguais ficam juntos e precisam ser distinguidos. */
@@ -286,7 +286,7 @@ function telaEditarDocumentos(itens) {
     return true;
   }
 
-  var salvar = el('button', { class: 'principal' }, 'Salvar tudo');
+  var salvar = iconizar(el('button', { class: 'principal' }), 'Salvar tudo');
   var f = el('form', { class: 'lista', 'data-edicao': '', onsubmit: async function (ev) {
     ev.preventDefault();
     if (gravando) return;
@@ -297,7 +297,7 @@ function telaEditarDocumentos(itens) {
       if (ok) pedido.hidden = true;
     }
     if (ok) ok = await gravar();
-    gravando = false; salvar.textContent = 'Salvar tudo';
+    gravando = false; iconizar(salvar, 'Salvar tudo');
     if (ok) return telaCard('documentos');
     if (aviso.textContent.indexOf(MENSAGENS.card_bloqueado) === 0) pedido.hidden = false;
   } }, [area, botao('+ Adicionar documento', function () { incluir({}).focus(); }), pedido, salvar,
@@ -358,7 +358,7 @@ function formulario(card, titulo, campos, valores, montar, voltar) {
     Object.keys(entradas).forEach(function (k) { v[k] = entradas[k].type === 'checkbox' ? (entradas[k].checked ? '1' : '') : entradas[k].value; });
     if (await api(montar(v), true)) return voltar();
     if (aviso.textContent === MENSAGENS.card_bloqueado) pedido.hidden = false;
-  } }, partes.concat(pedido, el('button', { class: 'principal' }, 'Salvar'), botao('Cancelar', voltar)));
+  } }, partes.concat(pedido, iconizar(el('button', { class: 'principal' }), 'Salvar'), botao('Cancelar', voltar)));
   mostrar([el('h1', {}, titulo), f]);
 }
 

@@ -178,6 +178,11 @@ function formatado(texto) {
   }));
 }
 
+/** Rótulo e valor; nada se o valor estiver vazio. */
+function dado(rotulo, valor) {
+  return valor ? el('div', {}, [el('small', {}, rotulo), el('p', { class: 'texto' }, valor)]) : false;
+}
+
 async function telaCard(card, naLixeira) {
   if (card === 'saude') return telaSaude(null, naLixeira);
   var r = await api({ acao: naLixeira ? 'lixeira' : 'listar', card: card });
@@ -187,9 +192,12 @@ async function telaCard(card, naLixeira) {
   var lista = el('div', { class: 'lista' }), busca = el('input', { type: 'search', placeholder: 'Buscar em ' + NOMES[card], 'aria-label': 'Buscar em ' + NOMES[card], oninput: desenhar });
   function desenhar() {
     var q = semAcento(busca.value);
-    var itens = r.itens.filter(function (i) { return semAcento(i.nome + ' ' + i.texto.replace(/\*\*/g, '')).indexOf(q) >= 0; });
+    var itens = r.itens.filter(function (i) { return semAcento(i.nome + ' ' + (i.loja || '') + ' ' + i.texto.replace(/\*\*/g, '')).indexOf(q) >= 0; });
     lista.replaceChildren.apply(lista, itens.length ? itens.map(function (i) {
-      return el('article', { class: 'item' }, [el('h2', {}, i.nome), i.temFoto && quadroFoto(card, i), formatado(i.texto),
+      var presente = sessao.presentes && card === sessao.fotos;
+      return el('article', { class: 'item' }, [el('h2', {}, i.nome), i.temFoto && quadroFoto(card, i)].concat(
+        presente ? [dado('Loja', i.loja), dado('Preço', i.preco && moedaBR(i.preco)), i.texto && el('div', {}, [el('small', {}, 'Observações'), formatado(i.texto)])]
+          : formatado(i.texto), [presente && dado('Cadastrado em', i.criado && new Date(i.criado).toLocaleDateString('pt-BR')),
         !naLixeira && card === 'contatos' && zapDoTexto(i.texto) && botaoZap(zapDoTexto(i.texto)),
         !naLixeira && /^https:\/\/(drive|docs)\.google\.com\//.test(i.link) &&
           iconizar(el('a', { class: 'botao principal', href: i.link, target: '_blank', rel: 'noopener noreferrer' }), 'Visualizar'),
@@ -198,7 +206,7 @@ async function telaCard(card, naLixeira) {
         }, 'cresce')] : [botao('Editar', function () { telaEditar(card, i); }, 'cresce'),
           botao('Excluir', async function () {
             if (confirm('Excluir "' + i.nome + '"? Ele vai para o histórico.') && await api({ acao: 'excluir', card: card, id: i.id })) telaCard(card);
-          }, 'cresce')])]);
+          }, 'cresce')])]).filter(Boolean));
     }) : [el('p', {}, r.itens.length ? 'Nada encontrado.' : (naLixeira ? 'O histórico está vazio.' : 'Nenhum registro.'))]);
   }
   desenhar();
@@ -395,10 +403,12 @@ function formulario(card, titulo, campos, valores, montar, voltar) {
 
 function telaEditar(card, item) {
   var campos = [['nome', 'Nome', 'texto', 1], ['texto', 'Texto', 'longo'], ['link', 'Link', 'link']];
+  // só com o Code.gs que sabe guardar loja e preço
+  if (sessao.presentes && card === sessao.fotos) campos.splice(1, 1, ['loja', 'Loja', 'texto'], ['preco', 'Preço', 'moeda'], ['texto', 'Observações', 'longo']);
   // só com o Code.gs que sabe guardar fotos; antes disso a foto se perderia
   if (sessao.fotos === card) campos.push(['foto', 'Foto', 'foto']);
   formulario(card, item.id ? 'Editar registro' : 'Novo registro', campos, item,
-    function (v) { return { acao: 'salvar', card: card, id: item.id, nome: v.nome, texto: v.texto, link: v.link, foto: v.foto }; },
+    function (v) { return { acao: 'salvar', card: card, id: item.id, nome: v.nome, texto: v.texto, link: v.link, foto: v.foto, loja: v.loja, preco: v.preco }; },
     function () { telaCard(card); });
 }
 

@@ -1,5 +1,5 @@
 'use strict';
-var NOMES = { documentos: 'Documentos', saude: 'Saúde', escola: 'Escola', contatos: 'Contatos', rotina: 'Rotina', anotacoes: 'Anotações' };
+var NOMES = { documentos: 'Documentos', saude: 'Saúde', escola: 'Escola', contatos: 'Contatos', rotina: 'Presentes', anotacoes: 'Anotações' };
 var MENSAGENS = {
   senha_incorreta: 'Usuário ou senha incorretos.', bloqueado: 'Muitas tentativas. Aguarde 15 minutos.',
   sessao_expirada: 'Sessão encerrada. Entre novamente.', card_bloqueado: 'O card foi bloqueado. Digite a senha novamente.',
@@ -8,6 +8,7 @@ var MENSAGENS = {
   sem_conexao: 'Sem resposta do servidor. Verifique a internet.',
   campo_obrigatorio: 'Preencha os campos obrigatórios.', data_invalida: 'Data inválida.', campo_longo: 'Um campo passa de 200 caracteres.',
   opcao_invalida: 'Escolha uma opção da lista.',
+  foto_invalida: 'Não foi possível usar essa foto. Tente outra.',
   numero_invalido: 'Use só números: peso em kg (0,3 a 300) e altura em cm (20 a 250).'
 };
 var sessao = null, cardAberto = null, salvando = false, saiuEm = 0, toque = Date.now(), contato = 0;
@@ -160,7 +161,7 @@ async function telaCard(card, naLixeira) {
     var q = semAcento(busca.value);
     var itens = r.itens.filter(function (i) { return semAcento(i.nome + ' ' + i.texto.replace(/\*\*/g, '')).indexOf(q) >= 0; });
     lista.replaceChildren.apply(lista, itens.length ? itens.map(function (i) {
-      return el('article', { class: 'item' }, [el('h2', {}, i.nome), formatado(i.texto),
+      return el('article', { class: 'item' }, [el('h2', {}, i.nome), i.temFoto && quadroFoto(card, i), formatado(i.texto),
         !naLixeira && /^https:\/\/(drive|docs)\.google\.com\//.test(i.link) &&
           el('a', { class: 'botao principal', href: i.link, target: '_blank', rel: 'noopener noreferrer' }, 'Visualizar'),
         admin && el('div', { class: 'linha' }, naLixeira ? [botao('Restaurar', async function () {
@@ -284,6 +285,10 @@ function formulario(card, titulo, campos, valores, montar, voltar) {
   var entradas = {}, partes = [];
   campos.forEach(function (c) {
     var chave = c[0], formato = c[2], id = 'f-' + chave, e;
+    if (formato === 'foto') {
+      entradas[chave] = campoFoto(card, valores);
+      return partes.push.apply(partes, [el('p', { class: 'texto' }, c[1])].concat(entradas[chave].partes));
+    }
     if (formato === 'check') {
       e = el('input', { id: id, type: 'checkbox' });
       e.checked = Boolean(valores[chave]);
@@ -333,10 +338,61 @@ function formulario(card, titulo, campos, valores, montar, voltar) {
 }
 
 function telaEditar(card, item) {
-  formulario(card, item.id ? 'Editar registro' : 'Novo registro',
-    [['nome', 'Nome', 'texto', 1], ['texto', 'Texto', 'longo'], ['link', 'Link', 'link']], item,
-    function (v) { return { acao: 'salvar', card: card, id: item.id, nome: v.nome, texto: v.texto, link: v.link }; },
+  var campos = [['nome', 'Nome', 'texto', 1], ['texto', 'Texto', 'longo'], ['link', 'Link', 'link']];
+  // só com o Code.gs que sabe guardar fotos; antes disso a foto se perderia
+  if (sessao.fotos === card) campos.push(['foto', 'Foto', 'foto']);
+  formulario(card, item.id ? 'Editar registro' : 'Novo registro', campos, item,
+    function (v) { return { acao: 'salvar', card: card, id: item.id, nome: v.nome, texto: v.texto, link: v.link, foto: v.foto }; },
     function () { telaCard(card); });
+}
+
+// ----- Fotos -----
+/** As fotos são pedidas uma de cada vez, para não sobrecarregar o servidor. */
+var filaFotos = Promise.resolve();
+function quadroFoto(card, item) {
+  var quadro = el('div', { class: 'foto' }, el('small', {}, 'Carregando foto…'));
+  filaFotos = filaFotos.then(async function () {
+    if (!sessao || cardAberto !== card) return;
+    var r = await api({ acao: 'foto', card: card, id: item.id }, true);
+    quadro.replaceChildren(r ? el('img', { src: r.foto, alt: 'Foto de ' + item.nome }) : el('small', {}, 'Foto indisponível.'));
+  }).catch(function () {});
+  return quadro;
+}
+
+/** Reduz a foto no próprio celular (lado maior de 1.280 px) antes de enviar. */
+async function reduzir(arquivo) {
+  var img = await createImageBitmap(arquivo, { imageOrientation: 'from-image' });
+  var k = Math.min(1, 1280 / Math.max(img.width, img.height));
+  var tela2d = el('canvas', { width: Math.round(img.width * k), height: Math.round(img.height * k) });
+  var c = tela2d.getContext('2d');
+  c.fillStyle = '#fff'; c.fillRect(0, 0, tela2d.width, tela2d.height);
+  c.drawImage(img, 0, 0, tela2d.width, tela2d.height);
+  return tela2d.toDataURL('image/jpeg', 0.75);
+}
+
+/** Campo de foto: valor ausente mantém a atual, '' retira, outro valor é a foto nova. */
+function campoFoto(card, item) {
+  var campo = { type: 'foto', value: undefined };
+  var previa = el('div', { class: 'foto' });
+  var arquivo = el('input', { type: 'file', accept: 'image/*', hidden: '' });
+  var escolher = botao('Anexar foto', function () { arquivo.click(); }, 'principal');
+  var retirar = botao('Retirar foto', function () { campo.value = ''; arquivo.value = ''; previa.replaceChildren(); atualizar(); });
+  function atualizar() {
+    var tem = campo.value === undefined ? Boolean(item.temFoto) : Boolean(campo.value);
+    escolher.textContent = tem ? 'Trocar foto' : 'Anexar foto';
+    retirar.hidden = !tem;
+  }
+  arquivo.addEventListener('change', async function () {
+    if (!arquivo.files[0]) return;
+    try { campo.value = await reduzir(arquivo.files[0]); }
+    catch (e) { return avisar(MENSAGENS.foto_invalida); }
+    previa.replaceChildren(el('img', { src: campo.value, alt: 'Foto escolhida' }));
+    atualizar();
+  });
+  if (item.temFoto) previa.append(quadroFoto(card, item));
+  atualizar();
+  campo.partes = [previa, arquivo, escolher, retirar];
+  return campo;
 }
 
 // ----- Saúde -----

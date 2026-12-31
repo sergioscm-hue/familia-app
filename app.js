@@ -659,7 +659,9 @@ function registro(def, r, naLixeira, comTipo) {
   var alterar = async function (acao) {
     if (await api({ acao: acao, card: 'saude', tipo: def.tipo, id: r.id })) recarregar();
   };
-  var partes = comRisco(detalhes(def, r), sessao.papel === 'admin');
+  var admin = sessao.papel === 'admin';
+  // em Medicamentos os links ficam com o texto, e o risco só separa Editar e Excluir
+  var partes = def.tipo === 'medicamentos' ? detalhes(def, r).concat(admin ? risco() : []) : comRisco(detalhes(def, r), admin);
   return el('article', { class: 'item' }, [comTipo && el('h2', {}, def.nome)].concat(partes,
     sessao.papel === 'admin' && el('div', { class: 'linha' }, naLixeira ? [botao('Restaurar', function () { alterar('restaurar'); }, 'cresce')]
       : [botao('Editar', function () { editarSaude(def, r); }, 'cresce'),

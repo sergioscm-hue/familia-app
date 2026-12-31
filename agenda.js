@@ -1,7 +1,8 @@
 'use strict';
 /** Agenda da tela inicial: linha do tempo horizontal, por mês, com os eventos em ordem de data. */
 var MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
-var CARTAO = 184, PASSO = CARTAO / 2 + 6, MES_MINIMO = 200;
+var CARTAO = 112, PASSO = CARTAO / 2 + 6, MES_MINIMO = 184;
+var ULTIMO_MES = 2027 * 12 + 11; // dezembro de 2027; depois disso, sempre 12 meses a partir de hoje
 
 async function carregarAgenda(area) {
   var r = await api({ acao: 'listar', card: 'agenda' });
@@ -30,7 +31,7 @@ function linhaDoTempo(area, eventos) {
   function mesDe(iso) { return Number(iso.slice(0, 4)) * 12 + Number(iso.slice(5, 7)) - 1; }
   var atual = mesDe(hoje);
   var ini = lista.length ? Math.min(atual, mesDe(lista[0].data)) : atual;
-  var fim = Math.max(atual + 4, lista.length ? mesDe(lista[lista.length - 1].data) : atual);
+  var fim = Math.max(ULTIMO_MES, atual + 11, lista.length ? mesDe(lista[lista.length - 1].data) : atual);
   var trilho = el('div', { class: 'trilho' }), x = 0;
 
   for (var m = ini; m <= fim; m++) {
@@ -52,9 +53,7 @@ function linhaDoTempo(area, eventos) {
         posto('div', 'fio' + lado + passado, { left: centros[i] - 1 }),
         posto('div', 'ponto' + passado, { left: centros[i] }),
         posto('div', 'quando' + lado, { left: centros[i] }, e.data.slice(8) + '/' + e.data.slice(5, 7)),
-        posto('article', 'evento' + lado + passado, { left: centros[i] - CARTAO / 2, width: CARTAO }, [
-          el('div', { class: 'ev-tipo' }, e.tipo), el('div', { class: 'ev-nome' }, e.nome),
-          botao('Visualizar', function () { abrirEvento(e); })]));
+        cartaoEvento(e, lado + passado, centros[i]));
     });
     x += largura;
   }
@@ -65,6 +64,15 @@ function linhaDoTempo(area, eventos) {
   var voltar = botao('‹', function () { andar(-1); }, 'seta esq'), avancar = botao('›', function () { andar(1); }, 'seta dir');
   voltar.setAttribute('aria-label', 'Datas anteriores'); avancar.setAttribute('aria-label', 'Datas seguintes');
   return el('div', { class: 'tempo' }, [rolo, voltar, avancar]);
+}
+
+/** O cartão inteiro é o botão que abre os detalhes; mostra só o nome, e a cor indica o tipo. */
+function cartaoEvento(e, classes, centro) {
+  var c = posto('button', 'evento' + classes, { left: centro - CARTAO / 2, width: CARTAO }, e.nome);
+  c.type = 'button';
+  c.setAttribute('aria-label', e.tipo + ', ' + e.nome + ', ' + dataBR(e.data) + '. Ver detalhes');
+  c.addEventListener('click', function () { abrirEvento(e); });
+  return c;
 }
 
 /** Janela sobre a tela com a descrição do evento. */

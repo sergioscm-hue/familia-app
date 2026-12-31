@@ -26,7 +26,7 @@ function el(tag, attrs, filhos) {
 function botao(texto, acao, classe) { return iconizar(el('button', { type: 'button', class: classe || '', onclick: acao }), texto); }
 
 // Ações que aparecem como ícone em todo o app. O texto continua como nome do botão (leitor de tela e dica).
-var ICONES_BOTAO = [['sair', /^Sair$/], ['fotos', /^Fotos$/], ['voltar', /^←/], ['registrar', /^(\+ |Anexar )/], ['salvar', /^Salvar/], ['editar', /^(Editar|Trocar )/],
+var ICONES_BOTAO = [['sino', /^Notificações/], ['sair', /^Sair$/], ['fotos', /^Fotos$/], ['voltar', /^←/], ['registrar', /^(\+ |Anexar )/], ['salvar', /^Salvar/], ['editar', /^(Editar|Trocar )/],
   ['historico', /^Histórico/], ['lixeira', /^(Excluir|Retirar|Remover)/], ['delete', /^(Fechar|Cancelar)/], ['visualizar', /^(Visualizar|Ver )/]];
 
 /** legenda: só onde dois ícones iguais ficam juntos e precisam ser distinguidos. */
@@ -44,7 +44,8 @@ function mostrar(filhos) { tela.replaceChildren.apply(tela, filhos.filter(Boolea
 function avisar(t) { aviso.textContent = t; if (t) setTimeout(function () { if (aviso.textContent === t) aviso.textContent = ''; }, 6000); }
 
 async function api(dados, semTroca) {
-  if (dados.acao === 'salvar') { if (salvando) return null; salvando = true; }
+  // quem cadastra não precisa ser avisado no próprio aparelho
+  if (dados.acao === 'salvar') { if (salvando) return null; salvando = true; dados = Object.assign({ aparelho: tokenAviso() }, dados); }
   avisar(''); contato = Date.now();
   var r;
   try {
@@ -73,6 +74,7 @@ function telaEntrada() {
     if (r) {
       sessao = r; sessao.usuario = f.querySelector('#u').value.trim().toLowerCase();
       if (sessao.vinheta) vinheta(); // cobre a tela inicial enquanto ela carrega
+      renovarAviso();
       telaInicio();
     }
   } }, [].concat(
@@ -100,7 +102,8 @@ function telaInicio() {
   }));
   // a agenda só existe com o Code.gs que a informa no login
   var area = sessao.agenda && el('section', { class: 'item agenda', 'aria-label': 'Agenda' }, [el('h2', {}, 'Agenda'), el('p', {}, 'Carregando…')]);
-  mostrar([el('div', { class: 'linha' }, [el('img', { class: 'logo', src: 'icon-a-192.png', alt: '' }), el('h1', { class: 'cresce' }, titulo),
+  mostrar([el('div', { class: 'linha topo' }, [el('img', { class: 'logo', src: 'icon-a-192.png', alt: '' }), el('h1', { class: 'cresce' }, titulo),
+    botaoAvisos(),
     sessao.gereVinheta && botao('Fotos', telaVinheta),
     botao('Sair', async function () { await api({ acao: 'sair' }); sessao = null; telaEntrada(); })].filter(Boolean)), area, grade]);
   if (area) carregarAgenda(area);

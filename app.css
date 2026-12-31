@@ -113,3 +113,5 @@ fieldset.item{margin:0;min-width:0}
 .acoes-agenda .so-icone{min-height:36px}.acoes-agenda .so-icone img{width:24px;height:24px}
 /* ícones do popup da agenda 25% menores */
 .janela .so-icone{min-width:44px;min-height:44px}.janela .so-icone img{width:36px;height:36px}
+/* quatro itens no cabeçalho da tela inicial cabem em telas estreitas */
+.linha.topo{gap:6px}.so-icone.apagado img{filter:grayscale(1);opacity:.55}

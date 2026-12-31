@@ -109,3 +109,5 @@ fieldset.item{margin:0;min-width:0}
 .simnao input{width:24px;height:24px;min-height:0;margin:0}
 /* 40px entre o cabeçalho e a agenda (10px do espaçamento padrão + 30px) */
 .item.agenda{margin-top:30px}
+/* + da agenda com metade do tamanho; a área de toque continua maior que o desenho */
+.acoes-agenda .so-icone{min-height:36px}.acoes-agenda .so-icone img{width:24px;height:24px}

@@ -1,5 +1,5 @@
 'use strict';
-var NOMES = { documentos: 'Documentos', saude: 'Saúde', escola: 'Escola', contatos: 'Contatos', rotina: 'Presentes', anotacoes: 'Anotações' };
+var NOMES = { documentos: 'Documentos', saude: 'Saúde', escola: 'Escola', contatos: 'Amiguinhos', rotina: 'Presentes', anotacoes: 'Anotações' };
 var MENSAGENS = {
   senha_incorreta: 'Usuário ou senha incorretos.', bloqueado: 'Muitas tentativas. Aguarde 15 minutos.',
   sessao_expirada: 'Sessão encerrada. Entre novamente.', card_bloqueado: 'O card foi bloqueado. Digite a senha novamente.',

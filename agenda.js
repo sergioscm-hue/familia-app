@@ -86,14 +86,13 @@ function abrirEvento(e) {
   function fechar() { j.close(); j.remove(); }
   j.append.apply(j, [el('small', {}, e.tipo + ' · ' + dataHora(e)), el('h2', {}, e.nome),
     e.descricao ? formatado(e.descricao) : el('p', {}, 'Sem descrição.'),
-    admin && el('div', { class: 'linha' }, [
-      botao('Editar', function () { fechar(); editarEvento(e); }, 'cresce'),
+    el('div', { class: 'rodape' }, [].concat(admin ? [
+      botao('Editar', function () { fechar(); editarEvento(e); }),
       botao('Excluir', async function () {
         if (!confirm('Excluir este evento?')) return;
         fechar();
         if (await api({ acao: 'excluir', card: 'agenda', tipo: 'eventos', id: e.id })) telaInicio();
-      }, 'cresce')]),
-    botao('Fechar', fechar)].filter(Boolean));
+      })] : [], botao('Fechar', fechar)))].filter(Boolean));
   j.addEventListener('cancel', function () { j.remove(); });
   tela.append(j); // sai junto com a tela se a sessão terminar
   j.showModal();

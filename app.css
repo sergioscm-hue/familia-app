@@ -60,7 +60,9 @@ fieldset.item{margin:0;min-width:0}
 .medico{--c:#a61b1b;--s:rgba(166,27,27,.35)}
 .escolar{--c:#198fec;--s:rgba(25,143,236,.3)}
 .social{--c:#1d6b35;--s:rgba(29,107,53,.35)}
-.janela small{color:var(--c);font-weight:bold}
+.janela small{color:var(--c);font-weight:bold;font-size:18px}
+/* editar à esquerda, excluir ao centro, fechar à direita; o leitor vê só o fechar, à direita */
+.janela .rodape{display:flex;align-items:center;justify-content:space-between;margin-top:6px}.rodape>:only-child{margin-left:auto}
 .barra{height:12px;border-radius:6px;background:var(--azul);min-width:6px}
 .logo{width:48px;height:48px;flex:none}
 .icone.com-imagem{background:#fff;width:60px;height:60px;border-radius:0}

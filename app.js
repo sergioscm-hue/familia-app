@@ -723,7 +723,7 @@ function grafico(titulo, registros, chave, nascimento, semMedidas) {
   });
   g.append(linha(pts, 'curva'));
   pts.forEach(function (p) {
-    var c = svg('circle', { cx: x(p.x), cy: y(p.v), r: 4 });
+    var c = svg('circle', { cx: x(p.x), cy: y(p.v), r: 8 });
     c.append(svg('title', {}, num(p.v) + ' em ' + p.d));
     g.append(c);
   });

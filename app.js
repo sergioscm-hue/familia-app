@@ -617,7 +617,7 @@ function detalhes(def, r) {
       return el('div', { class: 'bloco' }, [el('div', {}, [el('small', {}, c[1]), el('p', { class: 'texto' }, r.telefone)]),
         numero ? botaoZap(numero) : el('small', {}, 'Para contatar pelo WhatsApp, inclua o DDD.')]);
     }
-    return el('div', {}, [el('small', { class: c[0] === 'vacina' ? 'destaque' : '' }, c[1]), el('p', { class: 'texto' }, c[2] === 'data' ? dataBR(r[c[0]]) : c[2] === 'numero' ? r[c[0]].replace('.', ',') : c[2] === 'moeda' ? moedaBR(r[c[0]]) : r[c[0]])]);
+    return el('div', {}, [el('small', { class: c[0] === 'vacina' ? 'destaque' : '' }, c[1]), el('p', { class: def.tipo === 'pix' && c[0] === 'profissional' ? 'texto forte' : 'texto' }, c[2] === 'data' ? dataBR(r[c[0]]) : c[2] === 'numero' ? r[c[0]].replace('.', ',') : c[2] === 'moeda' ? moedaBR(r[c[0]]) : r[c[0]])]);
   }).filter(Boolean);
   // na ficha, uma linha separa um item do outro; o link fica junto do item a que pertence
   if (def.tipo === 'ficha') partes.forEach(function (p, i) { if (i && p.tagName !== 'A') p.classList.add('separado'); });

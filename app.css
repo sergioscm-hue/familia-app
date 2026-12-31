@@ -119,3 +119,4 @@ fieldset.item{margin:0;min-width:0}
 .topo .so-icone{min-width:40px;min-height:44px}.topo .so-icone img{width:36px;height:36px}
 .item.opcao-config{flex-direction:row;align-items:center}.opcao-config>.cresce{flex:1;display:flex;flex-direction:column;gap:6px}
 .barra-texto{display:flex;gap:4px;justify-content:flex-start}.barra-texto .so-icone{min-width:36px;min-height:36px}.barra-texto .so-icone img{width:24px;height:24px}
+.texto.forte{font-weight:bold}

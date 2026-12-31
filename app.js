@@ -60,7 +60,7 @@ function telaEntrada() {
     campo('Senha', 's', { type: 'password', autocomplete: 'current-password', required: '' }),
     el('button', { class: 'principal' }, 'Entrar')));
   f.className = 'item';
-  mostrar([el('h1', {}, 'ARTHUR'), f]);
+  mostrar([el('div', { class: 'linha' }, [el('img', { class: 'logo', src: 'icon-a-192.png', alt: '' }), el('h1', {}, 'ARTHUR')]), f]);
 }
 
 function icone(card) {

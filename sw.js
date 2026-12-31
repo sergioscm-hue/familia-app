@@ -1,5 +1,5 @@
 // Guarda só a "casca" do app. Respostas com dados (POST) nunca são armazenadas.
-var CACHE = 'casca-v23';
+var CACHE = 'casca-v24';
 var ARQUIVOS = ['./', 'index.html', 'app.css', 'app.js', 'oms.js', 'agenda.js', 'bio.js', 'manifest.webmanifest', 'icon-a-192.png', 'icon-a-512.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(ARQUIVOS); }));

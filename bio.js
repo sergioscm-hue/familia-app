@@ -35,7 +35,7 @@ var Bio = (function () {
     ativar: async function (u, senha) {
       var sal = acaso(32);
       var cred = await navigator.credentials.create({ publicKey: {
-        challenge: acaso(32), rp: { name: 'Família' },
+        challenge: acaso(32), rp: { name: 'Login' },
         // id fixo por usuário: reativar substitui a chave anterior em vez de acumular
         user: { id: new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('familia:' + u))), name: u, displayName: u },
         pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],

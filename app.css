@@ -71,8 +71,7 @@ fieldset.item{margin:0;min-width:0}
   .grade:not(.sub) button{height:92px;padding:4px;gap:4px}
   .grade:not(.sub) .icone.com-imagem{width:48px;height:48px}
 }
-.botao.zap{background:#1e7e14;border-color:#1e7e14;color:#fff;font-weight:bold;gap:10px}
-.zap img{width:26px;height:26px}
+.zap{align-self:center}
 /* 20px entre os botões da agenda e os cards (10px do espaçamento padrão + 10px) */
 .acoes-agenda{margin-bottom:10px}
 /* vinheta de abertura: a foto entra em caracol, fica e sai, em 5 segundos */

@@ -489,8 +489,8 @@ function zapDoTexto(texto) {
 }
 
 function botaoZap(numero) {
-  return el('a', { class: 'botao zap', href: 'https://wa.me/' + numero, target: '_blank', rel: 'noopener noreferrer' },
-    [el('img', { src: 'icons/whatsapp.png', alt: 'WhatsApp' }), 'Contatar']);
+  return el('a', { class: 'botao so-icone zap', href: 'https://wa.me/' + numero, target: '_blank', rel: 'noopener noreferrer',
+    'aria-label': 'Contatar pelo WhatsApp', title: 'Contatar pelo WhatsApp' }, el('img', { src: 'icons/whatsapp.png', alt: '' }));
 }
 
 // ----- Saúde -----

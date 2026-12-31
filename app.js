@@ -252,7 +252,7 @@ function detalhes(def, r) {
       botao('Copiar chave', async function () {
         try { await navigator.clipboard.writeText(r.chave); avisar('Chave copiada. Confira o nome do recebedor antes de pagar.'); }
         catch (e) { avisar('Não foi possível copiar. Selecione a chave e copie.'); }
-      })]);
+      }, 'principal')]);
     return el('div', {}, [el('small', {}, c[1]), el('p', { class: 'texto' }, c[2] === 'data' ? dataBR(r[c[0]]) : c[2] === 'numero' ? r[c[0]].replace('.', ',') : r[c[0]])]);
   });
 }

@@ -710,7 +710,7 @@ function grafico(titulo, registros, chave, nascimento, semMedidas) {
     return svg('polyline', { class: classe, points: lista.map(function (p) { return x(p.x) + ',' + y(p.v); }).join(' ') });
   }
 
-  var g = svg('svg', { viewBox: '-6 0 384 200', role: 'img', 'aria-label': titulo + ': ' +
+  var g = svg('svg', { viewBox: '-28 0 406 200', role: 'img', 'aria-label': titulo + ': ' +
     pts.map(function (p) { return num(p.v) + ' em ' + p.d; }).join('; ') });
   [base, (base + topo) / 2, topo].forEach(function (v) {
     g.append(svg('line', { x1: 40, x2: 292, y1: y(v), y2: y(v), class: 'guia' }),

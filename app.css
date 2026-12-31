@@ -126,3 +126,5 @@ fieldset.item{margin:0;min-width:0}
 .linha.pontas>.so-icone:last-child,.item .linha>.so-icone:last-child{margin-left:auto}
 .item .linha>.so-icone.cresce{flex:0 0 auto}
 .linha.pontas{padding:0 17px}
+/* WhatsApp: logo abaixo do telefone, à esquerda (os links .zap ficam fora da área de ícones do card) */
+.botao.so-icone.zap{align-self:flex-start;align-items:flex-start}

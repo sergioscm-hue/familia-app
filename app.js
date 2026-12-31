@@ -218,7 +218,7 @@ function rodapeLista(adicionar, historico) { return el('div', { class: 'linha po
 function risco() { return el('hr', { class: 'divisor' }); }
 /** Em todos os cards: texto acima do risco, ícones de função abaixo. Sem ícones, não há risco. */
 function comRisco(partes, temBotoes) {
-  var eLink = function (p) { return p.tagName === 'A'; };
+  var eLink = function (p) { return p.tagName === 'A' && !p.classList.contains('zap'); };
   var texto = partes.filter(function (p) { return p && !eLink(p); }), links = partes.filter(function (p) { return p && eLink(p); });
   return links.length || temBotoes ? texto.concat(risco(), links) : texto;
 }
@@ -244,10 +244,9 @@ async function telaCard(card, naLixeira) {
       var zap = card === 'contatos' && zapDoTexto(i.telefone || i.texto);
       var partes = [el('h2', {}, i.nome), i.temFoto && quadroFoto(card, i)].concat(
         presente ? [dado('Loja', i.loja), dado('Preço', i.preco && moedaBR(i.preco)), i.texto && el('div', {}, [el('small', {}, 'Observações'), formatado(i.texto)])]
-          : amigo ? [dado('Telefone/Whatsapp', i.telefone), i.texto && el('div', {}, [el('small', {}, 'Observações'), formatado(i.texto)])]
-          : formatado(i.texto), [presente && dado('Cadastrado em', i.criado && new Date(i.criado).toLocaleDateString('pt-BR'))]);
+          : amigo ? [dado('Telefone/Whatsapp', i.telefone), !naLixeira && zap && botaoZap(zap), i.texto && el('div', {}, [el('small', {}, 'Observações'), formatado(i.texto)])]
+          : formatado(i.texto), [!amigo && !naLixeira && zap && botaoZap(zap), presente && dado('Cadastrado em', i.criado && new Date(i.criado).toLocaleDateString('pt-BR'))]);
       var icones = [
-        !naLixeira && zap && botaoZap(zap),
         !naLixeira && /^https:\/\/(drive|docs)\.google\.com\//.test(i.link) &&
           iconizar(el('a', { class: 'botao principal', href: i.link, target: '_blank', rel: 'noopener noreferrer' }), 'Visualizar')].filter(Boolean);
       if (icones.length || admin) partes.push(risco());
@@ -625,7 +624,7 @@ function detalhes(def, r) {
         try { await navigator.clipboard.writeText(r.chave); avisar('Chave copiada. Confira o nome do recebedor antes de pagar.'); }
         catch (e) { avisar('Não foi possível copiar. Selecione a chave e copie.'); }
       }, 'principal')]);
-    if (def.tipo === 'contatos' && c[0] === 'telefone') {
+    if ((def.tipo === 'contatos' || def.tipo === 'pix') && c[0] === 'telefone') {
       var numero = numeroZap(r.telefone.split(/[,;\/]/)[0]); // só o primeiro telefone
       return el('div', { class: 'bloco' }, [el('div', {}, [el('small', {}, c[1]), el('p', { class: 'texto' }, r.telefone)]),
         numero ? botaoZap(numero) : el('small', {}, 'Para contatar pelo WhatsApp, inclua o DDD.')]);

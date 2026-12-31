@@ -27,7 +27,7 @@ fieldset.item{margin:0;min-width:0}
 .grade{gap:10px}
 .acoes-agenda>.cresce{flex:1 1 0;min-width:0;padding:6px 8px;line-height:1.2}
 .item small{color:#4a4a4a;font-size:16px}
-.item.rotulos-azuis small{color:var(--azul);font-weight:bold}
+.item.rotulos-azuis small,.item small.destaque{color:var(--azul);font-weight:bold}
 .emergencia{background:#8f1d1d;border-color:#8f1d1d;color:#fff;font-weight:bold}
 .bloco{display:flex;flex-direction:column;gap:10px}.bloco+.bloco{border-top:1px solid #ccc;padding-top:10px}
 .grafico svg{width:100%;height:auto}.grafico text{font-size:20px;fill:#4a4a4a}

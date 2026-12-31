@@ -508,7 +508,7 @@ function detalhes(def, r) {
       return el('div', { class: 'bloco' }, [el('div', {}, [el('small', {}, c[1]), el('p', { class: 'texto' }, r.telefone)]),
         numero ? botaoZap(numero) : el('small', {}, 'Para contatar pelo WhatsApp, inclua o DDD.')]);
     }
-    return el('div', {}, [el('small', {}, c[1]), el('p', { class: 'texto' }, c[2] === 'data' ? dataBR(r[c[0]]) : c[2] === 'numero' ? r[c[0]].replace('.', ',') : r[c[0]])]);
+    return el('div', {}, [el('small', { class: c[0] === 'vacina' ? 'destaque' : '' }, c[1]), el('p', { class: 'texto' }, c[2] === 'data' ? dataBR(r[c[0]]) : c[2] === 'numero' ? r[c[0]].replace('.', ',') : r[c[0]])]);
   });
 }
 
@@ -809,10 +809,10 @@ async function telaSaude(tipo, naLixeira) {
   var titulo = nome + (naLixeira ? ' (lixeira)' : '');
   mostrar([el('div', { class: 'linha' }, [botao('←', function () {
     if (naLixeira) telaSaude(tipo); else if (def || verPendencias || verRelatorios) telaSaude(); else telaInicio();
-  }), el('h1', { class: 'cresce' }, titulo)]), !verRelatorios && busca, lista,
+  }), el('h1', { class: 'cresce' }, titulo)]), !verRelatorios && busca,
+  tipo === 'vacinas' && !naLixeira && botao('Calendário de vacinação (Criança)', telaCalendario, 'principal'), lista,
   def && admin && !naLixeira && botao('+ Novo registro', function () { editarSaude(def, {}); }, 'principal'),
-  admin && !naLixeira && !verPendencias && !verRelatorios && botao('Lixeira', function () { telaSaude(tipo, true); }),
-  tipo === 'vacinas' && !naLixeira && botao('Calendário de vacinação (Criança)', telaCalendario, 'principal')]);
+  admin && !naLixeira && !verPendencias && !verRelatorios && botao('Lixeira', function () { telaSaude(tipo, true); })]);
 }
 
 // Fora do app: card protegido é fechado

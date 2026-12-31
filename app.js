@@ -104,8 +104,17 @@ function telaInicio() {
   var area = sessao.agenda && el('section', { class: 'item agenda', 'aria-label': 'Agenda' }, [el('h2', {}, 'Agenda'), el('p', {}, 'Carregando…')]);
   mostrar([el('div', { class: 'linha topo' }, [el('img', { class: 'logo', src: 'icon-a-192.png', alt: '' }), el('h1', { class: 'cresce' }, titulo),
     botao('Configurações', telaConfig),
-    botao('Sair', async function () { await api({ acao: 'sair' }); sessao = null; telaEntrada(); })].filter(Boolean)), area, grade]);
+    botao('Sair', fecharApp)].filter(Boolean)), area, grade]);
   if (area) carregarAgenda(area);
+}
+
+/** Encerra a sessão no servidor e fecha o app. Numa aba comum o navegador não deixa fechar: fica o aviso. */
+async function fecharApp() {
+  await api({ acao: 'sair' });
+  sessao = null;
+  mostrar([cabecalho(), el('article', { class: 'item' }, [el('p', { class: 'texto' }, 'Sessão encerrada. Pode fechar o app.'),
+    botao('Entrar de novo', telaEntrada, 'principal')])]);
+  window.close();
 }
 
 function abrir(card) {

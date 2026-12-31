@@ -646,8 +646,14 @@ function registro(def, r, naLixeira, comTipo) {
   var alterar = async function (acao) {
     if (await api({ acao: acao, card: 'saude', tipo: def.tipo, id: r.id })) recarregar();
   };
-  return el('article', { class: 'item' }, [comTipo && el('h2', {}, def.nome)].concat(detalhes(def, r),
-    def.tipo === 'medicamentos' && el('hr', { class: 'divisor' }), // separa os links dos botões de edição
+  var partes = detalhes(def, r), risco = function () { return el('hr', { class: 'divisor' }); };
+  if (def.tipo === 'medicamentos') partes.push(risco()); // separa os links dos botões de edição
+  // nos contatos, o risco fica entre o último campo escrito e o ícone do link (ou os botões de edição)
+  if (def.tipo === 'contatos') {
+    var link = partes.filter(function (p) { return p.tagName === 'A'; })[0];
+    partes.splice(link ? partes.indexOf(link) : partes.length, 0, risco());
+  }
+  return el('article', { class: 'item' }, [comTipo && el('h2', {}, def.nome)].concat(partes,
     sessao.papel === 'admin' && el('div', { class: 'linha' }, naLixeira ? [botao('Restaurar', function () { alterar('restaurar'); }, 'cresce')]
       : [botao('Editar', function () { editarSaude(def, r); }, 'cresce'),
         botao('Excluir', function () { if (confirm('Excluir este registro? Ele vai para o histórico.')) alterar('excluir'); }, 'cresce')])));

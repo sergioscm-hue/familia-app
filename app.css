@@ -111,3 +111,5 @@ fieldset.item{margin:0;min-width:0}
 .item.agenda{margin-top:30px}
 /* + da agenda com metade do tamanho; a área de toque continua maior que o desenho */
 .acoes-agenda .so-icone{min-height:36px}.acoes-agenda .so-icone img{width:24px;height:24px}
+/* ícones do popup da agenda 25% menores */
+.janela .so-icone{min-width:44px;min-height:44px}.janela .so-icone img{width:36px;height:36px}

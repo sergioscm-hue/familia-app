@@ -811,7 +811,8 @@ async function telaSaude(tipo, naLixeira) {
     if (naLixeira) telaSaude(tipo); else if (def || verPendencias || verRelatorios) telaSaude(); else telaInicio();
   }), el('h1', { class: 'cresce' }, titulo)]), !verRelatorios && busca, lista,
   def && admin && !naLixeira && botao('+ Novo registro', function () { editarSaude(def, {}); }, 'principal'),
-  admin && !naLixeira && !verPendencias && !verRelatorios && botao('Lixeira', function () { telaSaude(tipo, true); })]);
+  admin && !naLixeira && !verPendencias && !verRelatorios && botao('Lixeira', function () { telaSaude(tipo, true); }),
+  tipo === 'vacinas' && !naLixeira && botao('Calendário de vacinação (Criança)', telaCalendario, 'principal')]);
 }
 
 // Fora do app: card protegido é fechado

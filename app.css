@@ -85,3 +85,14 @@ fieldset.item{margin:0;min-width:0}
 }
 @keyframes surgir{0%,100%{opacity:0}25%,75%{opacity:.9}}
 @media (prefers-reduced-motion:reduce){.vinheta img{animation-name:surgir}}
+/* calendário de vacinação: linha do tempo como na página do Ministério da Saúde */
+.faixa{background:#ffd000;color:#0c326f;border-radius:6px;padding:12px 16px;font-size:22px}
+.marcos{margin-left:10px;border-left:3px solid #022e6c;display:flex;flex-direction:column;gap:6px}
+.marcos summary{position:relative;list-style:none;cursor:pointer;padding:12px 8px 12px 22px;font-size:21px;color:#022e6c}
+.marcos summary::-webkit-details-marker{display:none}
+.marcos summary::before{content:'';position:absolute;left:-11px;top:50%;margin-top:-10px;width:14px;height:14px;border:3px solid #022e6c;border-radius:50%;background:#fff}
+.marcos details[open] summary{font-weight:bold}
+.marcos details[open] summary::before{background:#ffd000}
+.vacina{padding:6px 0 12px 22px;display:flex;flex-direction:column;gap:6px}
+.vacina .nome{font-weight:bold;color:#022e6c}
+.vacina a{color:#1351b4;font-weight:bold}

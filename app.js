@@ -244,8 +244,11 @@ function detalhes(def, r) {
   return def.campos.filter(function (c) { return r[c[0]] || (c[2] === 'check' && r.orientacoes); }).map(function (c) {
     if (c[2] === 'check') return el('p', { class: 'texto' }, r[c[0]] ? '✓ Pedidos resolvidos' : '☐ Pedidos pendentes');
     if (c[2] === 'link') {
-      return /^https:\/\/(drive|docs)\.google\.com\//.test(r[c[0]]) &&
-        el('a', { class: 'botao principal', href: r[c[0]], target: '_blank', rel: 'noopener noreferrer' }, 'Visualizar');
+      if (!/^https:\/\/(drive|docs)\.google\.com\//.test(r[c[0]])) return false;
+      var ver = el('a', { class: 'botao principal', href: r[c[0]], target: '_blank', rel: 'noopener noreferrer' }, 'Visualizar');
+      // na ficha há vários links: se o item está em branco, o nome dele vai junto do botão
+      var dono = def.tipo === 'ficha' && def.campos.filter(function (x) { return x[0] === (c[0] === 'link' ? 'sus' : c[0].slice(5)); })[0];
+      return dono && !r[dono[0]] ? el('div', { class: 'bloco' }, [el('small', {}, dono[1]), ver]) : ver;
     }
     if (c[2] === 'longo') return el('div', {}, [el('small', {}, c[1]), formatado(r[c[0]])]);
     if (c[0] === 'chave') return el('div', {}, [el('small', {}, c[1]), el('p', { class: 'texto' }, r.chave),

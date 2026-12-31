@@ -474,15 +474,21 @@ function hojeISO() {
 function telaEmergencia(dados) {
   var hoje = hojeISO();
   function def(tipo) { return sessao.saude.filter(function (d) { return d.tipo === tipo; })[0]; }
-  function secao(titulo, itens, desenhar, vazio) {
+  function secao(titulo, itens, desenhar, vazio, rodape) {
     return el('article', { class: 'item' }, [el('h2', {}, titulo)].concat(itens.length
-      ? itens.map(function (r) { return el('div', { class: 'bloco' }, desenhar(r)); }) : el('p', {}, vazio)));
+      ? itens.map(function (r) { return el('div', { class: 'bloco' }, desenhar(r)); }) : el('p', {}, vazio), rodape || []));
   }
+  // depois de salvar ou cancelar, volta para a emergência com os dados atualizados
+  async function voltarAqui() {
+    var r = await api({ acao: 'listar', card: 'saude' });
+    if (r) telaEmergencia(r.dados);
+  }
+  var editar = sessao.papel === 'admin' && botao('Editar ficha', function () { editarSaude(def('ficha'), dados.ficha[0] || {}, voltarAqui); });
   var emUso = dados.medicamentos.filter(function (m) {
     return (!m.inicio || m.inicio <= hoje) && (!m.fim || m.fim >= hoje);
   });
   mostrar([el('div', { class: 'linha' }, [botao('←', function () { telaSaude(); }), el('h1', { class: 'cresce' }, 'Emergência')]),
-    secao('Dados principais', dados.ficha, function (r) { return detalhes(def('ficha'), r); }, 'Ficha fixa ainda não preenchida.'),
+    secao('Dados principais', dados.ficha, function (r) { return detalhes(def('ficha'), r); }, 'Ficha fixa ainda não preenchida.', editar),
     secao('Alergias', ordenar(def('alergias'), dados.alergias), function (r) { return detalhes(def('alergias'), r); }, 'Nenhuma alergia registrada.'),
     secao('Medicamentos em uso', ordenar(def('medicamentos'), emUso), function (r) { return detalhes(def('medicamentos'), r); }, 'Nenhum medicamento em uso registrado.'),
     secao('Contatos médicos', ordenar(def('contatos'), dados.contatos), function (r) {
@@ -496,7 +502,6 @@ async function telaSaude(tipo, naLixeira) {
   var resp = await api({ acao: naLixeira ? 'lixeira' : 'listar', card: 'saude' });
   if (!resp) return;
   var admin = sessao.papel === 'admin', dados = resp.dados;
-  var ficha = sessao.saude.filter(function (d) { return d.tipo === 'ficha'; })[0];
   var tipos = sessao.saude.filter(function (d) { return d.tipo !== 'ficha'; });
   var def = tipos.filter(function (d) { return d.tipo === tipo; })[0];
   var consultas = tipos.filter(function (d) { return d.tipo === 'consultas'; })[0];
@@ -528,11 +533,7 @@ async function telaSaude(tipo, naLixeira) {
       partes = def ? achados(def) : [].concat.apply([], tipos.map(function (d) { return achados(d, true); }));
       if (!partes.length) partes = [el('p', {}, busca.value ? 'Nada encontrado.' : (naLixeira ? 'A lixeira está vazia.' : 'Nenhum registro.'))];
     } else {
-      var f = dados.ficha[0] || {};
       partes = [botao('Ficha de emergência', function () { telaEmergencia(dados); }, 'emergencia'),
-        el('article', { class: 'item ficha' }, [el('h2', {}, ficha.nome)].concat(
-        dados.ficha[0] ? detalhes(ficha, f) : el('p', {}, 'Ainda não preenchida.'),
-        admin && botao('Editar ficha', function () { editarSaude(ficha, f); }))),
         el('div', { class: 'grade sub' }, tipos.map(function (d) {
           var n = dados[d.tipo].length;
           return el('button', { type: 'button', onclick: function () { telaSaude(d.tipo); } },

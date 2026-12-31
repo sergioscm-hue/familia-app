@@ -653,6 +653,11 @@ function registro(def, r, naLixeira, comTipo) {
     var link = partes.filter(function (p) { return p.tagName === 'A'; })[0];
     partes.splice(link ? partes.indexOf(link) : partes.length, 0, risco());
   }
+  // nas consultas, tudo o que é texto (inclusive a situação dos pedidos) fica acima do risco; os ícones, abaixo
+  if (def.tipo === 'consultas') {
+    var eLink = function (p) { return p.tagName === 'A'; };
+    partes = partes.filter(function (p) { return !eLink(p); }).concat(risco(), partes.filter(eLink));
+  }
   return el('article', { class: 'item' }, [comTipo && el('h2', {}, def.nome)].concat(partes,
     sessao.papel === 'admin' && el('div', { class: 'linha' }, naLixeira ? [botao('Restaurar', function () { alterar('restaurar'); }, 'cresce')]
       : [botao('Editar', function () { editarSaude(def, r); }, 'cresce'),

@@ -727,7 +727,7 @@ function telaEmergencia(dados) {
   var hoje = hojeISO();
   function def(tipo) { return sessao.saude.filter(function (d) { return d.tipo === tipo; })[0]; }
   function secao(titulo, itens, desenhar, vazio, rodape) {
-    return el('article', { class: 'item' }, [el('h2', {}, titulo)].concat(itens.length
+    return el('article', { class: 'item rotulos-azuis' }, [el('h2', {}, titulo)].concat(itens.length
       ? itens.map(function (r) { return el('div', { class: 'bloco' }, desenhar(r)); }) : el('p', {}, vazio), rodape || []));
   }
   // depois de salvar ou cancelar, volta para a emergência com os dados atualizados

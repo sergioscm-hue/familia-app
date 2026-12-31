@@ -96,3 +96,4 @@ fieldset.item{margin:0;min-width:0}
 .vacina{padding:6px 0 12px 22px;display:flex;flex-direction:column;gap:6px}
 .vacina .nome{font-weight:bold;color:#022e6c}
 .vacina a{color:#1351b4;font-weight:bold}
+.separado{border-top:1px solid var(--azul-borda);padding-top:10px}

@@ -483,7 +483,7 @@ function dataBR(v) { return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v.split('-').reverse
 
 /** Um registro de saúde, só com os campos preenchidos. */
 function detalhes(def, r) {
-  return def.campos.filter(function (c) { return r[c[0]] || (c[2] === 'check' && r.orientacoes); }).map(function (c) {
+  var partes = def.campos.filter(function (c) { return r[c[0]] || (c[2] === 'check' && r.orientacoes); }).map(function (c) {
     if (c[2] === 'check') return el('p', { class: 'texto' }, r[c[0]] ? '✓ Pedidos resolvidos' : '☐ Pedidos pendentes');
     if (c[2] === 'link') {
       if (!/^https:\/\/(drive|docs)\.google\.com\//.test(r[c[0]])) return false;
@@ -509,7 +509,10 @@ function detalhes(def, r) {
         numero ? botaoZap(numero) : el('small', {}, 'Para contatar pelo WhatsApp, inclua o DDD.')]);
     }
     return el('div', {}, [el('small', { class: c[0] === 'vacina' ? 'destaque' : '' }, c[1]), el('p', { class: 'texto' }, c[2] === 'data' ? dataBR(r[c[0]]) : c[2] === 'numero' ? r[c[0]].replace('.', ',') : r[c[0]])]);
-  });
+  }).filter(Boolean);
+  // na ficha, uma linha separa um item do outro; o link fica junto do item a que pertence
+  if (def.tipo === 'ficha') partes.forEach(function (p, i) { if (i && p.tagName !== 'A') p.classList.add('separado'); });
+  return partes;
 }
 
 function combina(def, r, busca) {

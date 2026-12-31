@@ -133,5 +133,5 @@ fieldset.item{margin:0;min-width:0}
 /* ícones de visualizar (links) sempre à esquerda, em todo o app */
 a.so-icone.so-icone{align-self:flex-start;align-items:flex-start}
 .linha.nota{flex-direction:column;align-items:stretch}
-.janela .hora-evento{margin-top:-8px}.google-agenda{align-self:flex-start;color:#022e6c;text-decoration:underline;font-size:16px;padding:8px 0}
+.janela .hora-evento{margin-top:-8px}.google-agenda{align-self:flex-start;color:#022e6c;text-decoration:underline;font-size:14px;padding:8px 0}
 .janela:focus,.janela:focus-visible{outline:none}

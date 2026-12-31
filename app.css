@@ -62,3 +62,4 @@ fieldset.item{margin:0;min-width:0}
 .social{--c:#1d6b35;--s:rgba(29,107,53,.35)}
 .janela small{color:var(--c);font-weight:bold}
 .barra{height:12px;border-radius:6px;background:var(--azul);min-width:6px}
+.logo{width:48px;height:48px;flex:none}

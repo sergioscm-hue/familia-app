@@ -71,14 +71,16 @@ function icone(card) {
 
 function telaInicio() {
   if (cardAberto && sessao.protegidos.indexOf(cardAberto) >= 0) api({ acao: 'bloquear', card: cardAberto });
-  cardAberto = null; document.title = sessao.titulo;
+  // o nome exibido dispensa o prefixo "APP" que vem do servidor
+  var titulo = sessao.titulo.replace(/^APP\s+/i, '');
+  cardAberto = null; document.title = titulo;
   var grade = el('div', { class: 'grade' }, Object.keys(NOMES).map(function (c) {
     return el('button', { type: 'button', onclick: function () { abrir(c); } }, [icone(c), el('span', {}, NOMES[c]),
       el('small', {}, sessao.protegidos.indexOf(c) >= 0 ? 'Pede senha' : '')]);
   }));
   // a agenda só existe com o Code.gs que a informa no login
   var area = sessao.agenda && el('section', { class: 'agenda', 'aria-label': 'Agenda' }, [el('h2', {}, 'Agenda'), el('p', {}, 'Carregando…')]);
-  mostrar([el('div', { class: 'linha' }, [el('h1', { class: 'cresce' }, sessao.titulo),
+  mostrar([el('div', { class: 'linha' }, [el('img', { class: 'logo', src: 'icon-a-192.png', alt: '' }), el('h1', { class: 'cresce' }, titulo),
     botao('Sair', async function () { await api({ acao: 'sair' }); sessao = null; telaEntrada(); })]), area, grade]);
   if (area) carregarAgenda(area);
 }

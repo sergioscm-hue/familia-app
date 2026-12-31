@@ -65,7 +65,7 @@ function telaEntrada() {
 function icone(card) {
   var caixa = el('span', { class: 'icone', 'aria-hidden': 'true' }, NOMES[card][0]);
   var img = el('img', { src: 'icons/' + card + '.png', alt: '' });
-  img.addEventListener('load', function () { caixa.classList.add('com-imagem'); caixa.replaceChildren(img); });
+  img.addEventListener('load', function () { caixa.classList.add('com-imagem'); caixa.style.background = '#fff'; caixa.replaceChildren(img); });
   return caixa;
 }
 

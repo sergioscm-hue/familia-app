@@ -619,6 +619,11 @@ function detalhes(def, r) {
     }
     return el('div', {}, [el('small', { class: c[0] === 'vacina' ? 'destaque' : '' }, c[1]), el('p', { class: /^(nome|profissional|vacina|agente|pedido_por|prescritor)$/.test(c[0]) ? 'texto forte' : 'texto' }, c[2] === 'data' ? dataBR(r[c[0]]) : c[2] === 'numero' ? r[c[0]].replace('.', ',') : c[2] === 'moeda' ? moedaBR(r[c[0]]) : r[c[0]])]);
   }).filter(Boolean);
+  // em Medicamentos, Receita e Administração ficam lado a lado (são os últimos campos, nessa ordem)
+  if (def.tipo === 'medicamentos') {
+    var links = partes.filter(function (p) { return p.tagName === 'A'; });
+    if (links.length) partes = partes.filter(function (p) { return p.tagName !== 'A'; }).concat(el('div', { class: 'par-links' }, links));
+  }
   // na ficha, uma linha separa um item do outro; o link fica junto do item a que pertence
   if (def.tipo === 'ficha') partes.forEach(function (p, i) { if (i && p.tagName !== 'A') p.classList.add('separado'); });
   return partes;

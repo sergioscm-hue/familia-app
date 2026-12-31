@@ -511,7 +511,9 @@ function detalhes(def, r) {
       var dono = def.tipo === 'ficha' && def.campos.filter(function (x) { return x[0] === (c[0] === 'link' ? 'sus' : c[0].slice(5)); })[0];
       // medicamentos e exames têm dois links: a legenda diz qual é qual
       if (def.tipo === 'medicamentos') legenda = c[0] === 'link' ? 'Receita' : 'Administração';
-      if (def.tipo === 'exames') legenda = c[0] === 'link' ? 'Laudo' : 'Pedido';
+      if (def.tipo === 'exames') legenda = c[0] === 'link' ? 'Resultados' : 'Pedido';
+      if (def.tipo === 'consultas' && def.campos.some(function (x) { return x[0] === 'link_nota'; })) legenda = 'Receitas e pedidos';
+      if (c[0] === 'link_nota') legenda = 'Nota fiscal';
       iconizar(ver, legenda ? texto + ' ' + legenda : texto, legenda);
       return dono && !r[dono[0]] ? el('div', { class: 'bloco' }, [el('small', {}, dono[1]), ver]) : ver;
     }

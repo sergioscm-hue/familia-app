@@ -6,7 +6,7 @@ var MENSAGENS = {
   sem_permissao: 'Seu perfil permite apenas consultar.', nome_invalido: 'Informe um nome de até 80 caracteres.',
   texto_longo: 'O texto passa do limite de caracteres.', link_invalido: 'Use um link do Google Drive ou Google Docs.',
   sem_conexao: 'Sem resposta do servidor. Verifique a internet.',
-  campo_obrigatorio: 'Preencha os campos obrigatórios.', data_invalida: 'Data inválida.', campo_longo: 'Um campo passa de 200 caracteres.',
+  campo_obrigatorio: 'Preencha os campos obrigatórios.', data_invalida: 'Data inválida.', hora_invalida: 'Horário inválido.', campo_longo: 'Um campo passa de 200 caracteres.',
   opcao_invalida: 'Escolha uma opção da lista.',
   foto_invalida: 'Não foi possível usar essa foto. Tente outra.',
   numero_invalido: 'Use só números: peso em kg (0,3 a 300) e altura em cm (20 a 250).'
@@ -311,7 +311,7 @@ function formulario(card, titulo, campos, valores, montar, voltar) {
       var opcoes = c[4].concat(valores[chave] && c[4].indexOf(valores[chave]) < 0 ? [valores[chave]] : []);
       e = el('select', { id: id }, [el('option', { value: '' }, 'Selecione')].concat(opcoes.map(function (o) { return el('option', { value: o }, o); })));
     } else if (formato === 'longo') e = el('textarea', { id: id, maxlength: String(2 * max) });
-    else e = el('input', { id: id, type: { data: 'date', link: 'url' }[formato] || 'text' });
+    else e = el('input', { id: id, type: { data: 'date', hora: 'time', link: 'url' }[formato] || 'text' });
     if (formato === 'texto') e.setAttribute('maxlength', chave === 'nome' && card !== 'saude' ? '80' : '200');
     if (formato === 'numero') e.setAttribute('inputmode', 'decimal');
     if (formato === 'link') e.setAttribute('placeholder', 'Cole o link (opcional)');
@@ -525,7 +525,7 @@ function ordenar(def, itens) {
   var temData = def.campos.some(function (c) { return c[0] === 'data' || c[0] === 'inicio'; });
   var chave = def.campos[0][0];
   return itens.slice().sort(function (a, b) {
-    return temData ? (b.data || b.inicio || '').localeCompare(a.data || a.inicio || '') : a[chave].localeCompare(b[chave], 'pt-BR');
+    return temData ? (b.data || b.inicio || '').localeCompare(a.data || a.inicio || '') || (b.hora || '').localeCompare(a.hora || '') : a[chave].localeCompare(b[chave], 'pt-BR');
   });
 }
 

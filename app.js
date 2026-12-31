@@ -49,7 +49,7 @@ function campo(rotulo, id, attrs) {
 }
 
 function telaEntrada() {
-  cardAberto = null; document.title = 'Login';
+  cardAberto = null; document.title = 'ARTHUR';
   var f = el('form', { onsubmit: async function (ev) {
     ev.preventDefault();
     var r = await api({ acao: 'entrar', usuario: f.querySelector('#u').value, senha: f.querySelector('#s').value });
@@ -59,7 +59,7 @@ function telaEntrada() {
     campo('Senha', 's', { type: 'password', autocomplete: 'current-password', required: '' }),
     el('button', { class: 'principal' }, 'Entrar')));
   f.className = 'item';
-  mostrar([el('h1', {}, 'Login'), f]);
+  mostrar([el('h1', {}, 'ARTHUR'), f]);
 }
 
 function icone(card) {

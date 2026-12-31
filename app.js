@@ -110,6 +110,9 @@ function abrir(card) {
   if (sessao.protegidos.indexOf(card) >= 0) telaSenha(card); else telaCard(card);
 }
 
+/** Ícone do card ao lado do título da seção, no padrão do logo na tela inicial. */
+function iconeSecao(card) { return el('img', { class: 'logo', src: 'icons/' + card + '.png', alt: '' }); }
+
 function cabecalho() {
   return el('div', { class: 'linha' }, [el('img', { class: 'logo', src: 'icon-a-192.png', alt: '' }), el('h1', {}, 'ARTHUR')]);
 }
@@ -199,7 +202,7 @@ async function telaCard(card, naLixeira) {
   }
   desenhar();
   mostrar([el('div', { class: 'linha' }, [botao('←', function () { if (naLixeira) telaCard(card); else telaInicio(); }),
-    el('h1', { class: 'cresce' }, NOMES[card] + (naLixeira ? ' (lixeira)' : ''))]), busca, lista,
+    iconeSecao(card), el('h1', { class: 'cresce' }, NOMES[card] + (naLixeira ? ' (lixeira)' : ''))]), busca, lista,
     admin && !naLixeira && botao('+ Novo registro', function () { telaEditar(card, {}); }, 'principal'),
     admin && !naLixeira && botao('Lixeira', function () { telaCard(card, true); })]);
 }
@@ -219,7 +222,7 @@ function telaDocumentos(itens) {
     }) : [el('p', {}, itens.length ? 'Nada encontrado.' : 'Nenhum documento.')]);
   }
   desenhar();
-  mostrar([el('div', { class: 'linha' }, [botao('←', telaInicio), el('h1', { class: 'cresce' }, 'Documentos')]), busca, lista,
+  mostrar([el('div', { class: 'linha' }, [botao('←', telaInicio), iconeSecao('documentos'), el('h1', { class: 'cresce' }, 'Documentos')]), busca, lista,
     admin && botao('Editar documentos', function () { telaEditarDocumentos(itens); }, 'principal'),
     admin && botao('Lixeira', function () { telaCard('documentos', true); })]);
 }
@@ -827,7 +830,7 @@ async function telaSaude(tipo, naLixeira) {
   var titulo = nome + (naLixeira ? ' (lixeira)' : '');
   mostrar([el('div', { class: 'linha' }, [botao('←', function () {
     if (naLixeira) telaSaude(tipo); else if (def || verPendencias || verRelatorios) telaSaude(); else telaInicio();
-  }), el('h1', { class: 'cresce' }, titulo)]), !verRelatorios && busca,
+  }), !tipo && iconeSecao('saude'), el('h1', { class: 'cresce' }, titulo)].filter(Boolean)), !verRelatorios && busca,
   tipo === 'vacinas' && !naLixeira && botao('Calendário de vacinação (Criança)', telaCalendario, 'principal'), lista,
   def && admin && !naLixeira && botao('+ Novo registro', function () { editarSaude(def, {}); }, 'principal'),
   admin && !naLixeira && !verPendencias && !verRelatorios && botao('Lixeira', function () { telaSaude(tipo, true); })]);

@@ -419,7 +419,7 @@ function grafico(titulo, registros, chave, nascimento, semMedidas) {
     return svg('polyline', { class: classe, points: lista.map(function (p) { return x(p.x) + ',' + y(p.v); }).join(' ') });
   }
 
-  var g = svg('svg', { viewBox: '0 0 340 200', role: 'img', 'aria-label': titulo + ': ' +
+  var g = svg('svg', { viewBox: '-6 0 384 200', role: 'img', 'aria-label': titulo + ': ' +
     pts.map(function (p) { return num(p.v) + ' em ' + p.d; }).join('; ') });
   [base, (base + topo) / 2, topo].forEach(function (v) {
     g.append(svg('line', { x1: 40, x2: 292, y1: y(v), y2: y(v), class: 'guia' }),
@@ -436,7 +436,7 @@ function grafico(titulo, registros, chave, nascimento, semMedidas) {
     c.append(svg('title', {}, num(p.v) + ' em ' + p.d));
     g.append(c);
   });
-  var rotulo = function (v, p) { return comOMS ? idadeTexto(v) : p.d; };
+  var rotulo = function (v, p) { return comOMS ? idadeTexto(v).replace(/ anos?/, 'a').replace(/ (mês|meses)/, 'm').replace(' e ', ' ') : p.d; };
   if (x1 === x0) g.append(svg('text', { x: 180, y: 192, 'text-anchor': 'middle' }, pts[0].d));
   else g.append(svg('text', { x: 48, y: 192 }, rotulo(x0, pts[0])), svg('text', { x: 292, y: 192, 'text-anchor': 'end' }, rotulo(x1, pts[pts.length - 1])));
 

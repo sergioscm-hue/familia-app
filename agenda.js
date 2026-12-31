@@ -1,7 +1,7 @@
 'use strict';
 /** Agenda da tela inicial: linha do tempo horizontal, por mês, com os eventos em ordem de data. */
 var MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
-var CARTAO = 148, PASSO = CARTAO / 2 + 6, MES_MINIMO = 170;
+var CARTAO = 184, PASSO = CARTAO / 2 + 6, MES_MINIMO = 200;
 
 async function carregarAgenda(area) {
   var r = await api({ acao: 'listar', card: 'agenda' });

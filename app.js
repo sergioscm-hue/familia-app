@@ -617,7 +617,7 @@ function detalhes(def, r) {
       return el('div', { class: 'bloco' }, [el('div', {}, [el('small', {}, c[1]), el('p', { class: 'texto' }, r.telefone)]),
         numero ? botaoZap(numero) : el('small', {}, 'Para contatar pelo WhatsApp, inclua o DDD.')]);
     }
-    return el('div', {}, [el('small', { class: c[0] === 'vacina' ? 'destaque' : '' }, c[1]), el('p', { class: def.tipo === 'pix' && c[0] === 'profissional' ? 'texto forte' : 'texto' }, c[2] === 'data' ? dataBR(r[c[0]]) : c[2] === 'numero' ? r[c[0]].replace('.', ',') : c[2] === 'moeda' ? moedaBR(r[c[0]]) : r[c[0]])]);
+    return el('div', {}, [el('small', { class: c[0] === 'vacina' ? 'destaque' : '' }, c[1]), el('p', { class: /^(nome|profissional|vacina|agente|pedido_por|prescritor)$/.test(c[0]) ? 'texto forte' : 'texto' }, c[2] === 'data' ? dataBR(r[c[0]]) : c[2] === 'numero' ? r[c[0]].replace('.', ',') : c[2] === 'moeda' ? moedaBR(r[c[0]]) : r[c[0]])]);
   }).filter(Boolean);
   // na ficha, uma linha separa um item do outro; o link fica junto do item a que pertence
   if (def.tipo === 'ficha') partes.forEach(function (p, i) { if (i && p.tagName !== 'A') p.classList.add('separado'); });
@@ -694,7 +694,7 @@ function quadroNotas(dados) {
     .filter(function (n) { return /^https:\/\/(drive|docs)\.google\.com\//.test(n.r.link_nota || ''); })
     .sort(function (a, b) { return b.r.data.localeCompare(a.r.data); });
   return el('article', { class: 'item' }, [el('h2', {}, 'Notas fiscais')].concat(notas.length ? notas.map(function (n) {
-    return el('div', { class: 'linha nota' }, [el('div', { class: 'cresce' }, [el('p', { class: 'texto' }, n.quem || 'Profissional não informado'),
+    return el('div', { class: 'linha nota' }, [el('div', { class: 'cresce' }, [el('p', { class: 'texto forte' }, n.quem || 'Profissional não informado'),
       el('small', {}, n.tipo + ' · ' + dataBR(n.r.data)),
       el('p', { class: 'texto' }, n.r.valor ? moedaBR(n.r.valor) : 'Valor não informado')]),
       iconizar(el('a', { class: 'botao', href: n.r.link_nota, target: '_blank', rel: 'noopener noreferrer' }), 'Visualizar nota fiscal de ' + dataBR(n.r.data))]);

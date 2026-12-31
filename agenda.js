@@ -28,7 +28,7 @@ function posto(tag, classe, estilo, filhos) {
 }
 
 function linhaDoTempo(area, eventos) {
-  var hoje = hojeISO(), lista = eventos.filter(function (e) { return e.data; }).sort(function (a, b) { return a.data.localeCompare(b.data); });
+  var hoje = hojeISO(), lista = eventos.filter(function (e) { return e.data; }).sort(function (a, b) { return a.data.localeCompare(b.data) || (a.hora || '').localeCompare(b.hora || ''); });
   function mesDe(iso) { return Number(iso.slice(0, 4)) * 12 + Number(iso.slice(5, 7)) - 1; }
   var atual = mesDe(hoje);
   var ini = lista.length ? Math.min(atual, mesDe(lista[0].data)) : atual;
@@ -67,11 +67,14 @@ function linhaDoTempo(area, eventos) {
   return el('div', { class: 'tempo' }, [rolo, voltar, avancar]);
 }
 
+/** Data do evento, com o horário quando houver: 01/01/2027 - 14:00 */
+function dataHora(e) { return dataBR(e.data) + (e.hora ? ' - ' + e.hora : ''); }
+
 /** O cartão inteiro é o botão que abre os detalhes; mostra só o nome, e a cor indica o tipo. */
 function cartaoEvento(e, classes, centro) {
   var c = posto('button', 'evento' + classes, { left: centro - CARTAO / 2, width: CARTAO }, e.nome);
   c.type = 'button';
-  c.setAttribute('aria-label', e.tipo + ', ' + e.nome + ', ' + dataBR(e.data) + '. Ver detalhes');
+  c.setAttribute('aria-label', e.tipo + ', ' + e.nome + ', ' + dataHora(e) + '. Ver detalhes');
   c.addEventListener('click', function () { abrirEvento(e); });
   return c;
 }
@@ -81,7 +84,7 @@ function abrirEvento(e) {
   var admin = sessao.papel === 'admin';
   var j = el('dialog', { class: 'janela' + cor(e), 'aria-label': e.nome });
   function fechar() { j.close(); j.remove(); }
-  j.append.apply(j, [el('small', {}, e.tipo + ' · ' + dataBR(e.data)), el('h2', {}, e.nome),
+  j.append.apply(j, [el('small', {}, e.tipo + ' · ' + dataHora(e)), el('h2', {}, e.nome),
     e.descricao ? formatado(e.descricao) : el('p', {}, 'Sem descrição.'),
     admin && el('div', { class: 'linha' }, [
       botao('Editar', function () { fechar(); editarEvento(e); }, 'cresce'),
@@ -107,7 +110,7 @@ async function telaEventosExcluidos() {
   var itens = r.dados.eventos;
   mostrar([el('div', { class: 'linha' }, [botao('←', telaInicio), el('h1', { class: 'cresce' }, 'Eventos excluídos')])].concat(
     itens.length ? itens.map(function (e) {
-      return el('article', { class: 'item' }, [el('h2', {}, e.nome), el('small', {}, e.tipo + ' · ' + dataBR(e.data)),
+      return el('article', { class: 'item' }, [el('h2', {}, e.nome), el('small', {}, e.tipo + ' · ' + dataHora(e)),
         botao('Restaurar', async function () {
           if (await api({ acao: 'restaurar', card: 'agenda', tipo: 'eventos', id: e.id })) telaEventosExcluidos();
         })]);

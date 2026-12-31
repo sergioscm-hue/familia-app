@@ -250,8 +250,7 @@ function detalhes(def, r) {
       var dono = def.tipo === 'ficha' && def.campos.filter(function (x) { return x[0] === (c[0] === 'link' ? 'sus' : c[0].slice(5)); })[0];
       // medicamento tem dois links: os botões dizem qual é qual
       if (def.tipo === 'medicamentos') {
-        ver.setAttribute('data-curto', c[0] === 'link' ? 'Receita' : 'Administração');
-        ver.textContent = c[0] === 'link' ? 'Visualizar receita' : 'Visualizar administração';
+        ver.textContent = c[0] === 'link' ? 'Visualizar Receita' : 'Visualizar Administração';
       }
       return dono && !r[dono[0]] ? el('div', { class: 'bloco' }, [el('small', {}, dono[1]), ver]) : ver;
     }
@@ -495,10 +494,7 @@ function telaEmergencia(dados) {
   mostrar([el('div', { class: 'linha' }, [botao('←', function () { telaSaude(); }), el('h1', { class: 'cresce' }, 'Emergência')]),
     secao('Dados principais', dados.ficha, function (r) { return detalhes(def('ficha'), r); }, 'Ficha fixa ainda não preenchida.', editar),
     secao('Alergias', ordenar(def('alergias'), dados.alergias), function (r) { return detalhes(def('alergias'), r); }, 'Nenhuma alergia registrada.'),
-    secao('Medicamentos em uso', ordenar(def('medicamentos'), emUso), function (r) { return detalhes(def('medicamentos'), r).map(function (n) {
-      if (n && n.tagName === 'A') n.textContent = n.getAttribute('data-curto');
-      return n;
-    }); }, 'Nenhum medicamento em uso registrado.'),
+    secao('Medicamentos em uso', ordenar(def('medicamentos'), emUso), function (r) { return detalhes(def('medicamentos'), r); }, 'Nenhum medicamento em uso registrado.'),
     secao('Contatos médicos', ordenar(def('contatos'), dados.contatos), function (r) {
       var numero = (r.telefone || '').replace(/[^\d+]/g, '');
       return detalhes(def('contatos'), r).concat(numero && el('a', { class: 'botao principal', href: 'tel:' + numero }, 'Ligar'));

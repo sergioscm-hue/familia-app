@@ -141,3 +141,5 @@ a.so-icone.so-icone{align-self:flex-start;align-items:flex-start}
 /* "card Aura" em todos os cards: borda superior de destaque e sombra na cor do app */
 .item,.grade button{border:1px solid var(--azul);border-top-width:5px;border-radius:16px;box-shadow:0 3px 10px rgba(25,143,236,.3)}
 .janela{border-top-width:5px;box-shadow:0 3px 14px var(--s,rgba(25,143,236,.3))}
+/* telas de login: card a 40px do cabeçalho, como na tela inicial (10px do espaçamento + 30px) */
+.cabecalho+*{margin-top:30px}

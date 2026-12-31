@@ -82,7 +82,7 @@ function telaEntrada() {
     campo('Senha', 's', { type: 'password', autocomplete: 'current-password', required: '' }),
     el('button', { class: 'principal' }, 'Entrar')));
   f.className = 'item';
-  mostrar([el('div', { class: 'linha' }, [el('img', { class: 'logo', src: 'icon-a-192.png', alt: '' }), el('h1', {}, 'ARTHUR')]), f]);
+  mostrar([cabecalho(), f]);
 }
 
 function icone(card) {
@@ -126,7 +126,7 @@ function abrir(card) {
 function iconeSecao(nome) { return el('img', { class: 'logo', src: 'icons/' + nome + '.png', alt: '' }); }
 
 function cabecalho() {
-  return el('div', { class: 'linha' }, [el('img', { class: 'logo', src: 'icon-a-192.png', alt: '' }), el('h1', {}, 'ARTHUR')]);
+  return el('div', { class: 'linha cabecalho' }, [el('img', { class: 'logo', src: 'icon-a-192.png', alt: '' }), el('h1', {}, 'ARTHUR')]);
 }
 
 async function telaSenha(card) {

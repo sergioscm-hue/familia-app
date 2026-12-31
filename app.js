@@ -27,7 +27,7 @@ function botao(texto, acao, classe) { return iconizar(el('button', { type: 'butt
 
 // Ações que aparecem como ícone em todo o app. O texto continua como nome do botão (leitor de tela e dica).
 var ICONES_BOTAO = [['registrar', /^(\+ |Anexar )/], ['editar', /^(Editar|Trocar )/],
-  ['excluir', /^(Excluir|Lixeira|Eventos excluídos|Fechar|Retirar|Remover)/], ['visualizar', /^(Visualizar|Ver )/]];
+  ['lixeira', /^(Lixeira|Eventos excluídos)/], ['delete', /^(Excluir|Fechar|Retirar|Remover)/], ['visualizar', /^(Visualizar|Ver )/]];
 
 /** legenda: só onde dois ícones iguais ficam juntos e precisam ser distinguidos. */
 function iconizar(e, texto, legenda) {

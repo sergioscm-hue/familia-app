@@ -248,6 +248,11 @@ function detalhes(def, r) {
       var ver = el('a', { class: 'botao principal', href: r[c[0]], target: '_blank', rel: 'noopener noreferrer' }, 'Visualizar');
       // na ficha há vários links: se o item está em branco, o nome dele vai junto do botão
       var dono = def.tipo === 'ficha' && def.campos.filter(function (x) { return x[0] === (c[0] === 'link' ? 'sus' : c[0].slice(5)); })[0];
+      // medicamento tem dois links: os botões dizem qual é qual
+      if (def.tipo === 'medicamentos') {
+        ver.setAttribute('data-curto', c[0] === 'link' ? 'Receita' : 'Administração');
+        ver.textContent = c[0] === 'link' ? 'Visualizar receita' : 'Visualizar administração';
+      }
       return dono && !r[dono[0]] ? el('div', { class: 'bloco' }, [el('small', {}, dono[1]), ver]) : ver;
     }
     if (c[2] === 'longo') return el('div', {}, [el('small', {}, c[1]), formatado(r[c[0]])]);
@@ -491,7 +496,7 @@ function telaEmergencia(dados) {
     secao('Dados principais', dados.ficha, function (r) { return detalhes(def('ficha'), r); }, 'Ficha fixa ainda não preenchida.', editar),
     secao('Alergias', ordenar(def('alergias'), dados.alergias), function (r) { return detalhes(def('alergias'), r); }, 'Nenhuma alergia registrada.'),
     secao('Medicamentos em uso', ordenar(def('medicamentos'), emUso), function (r) { return detalhes(def('medicamentos'), r).map(function (n) {
-      if (n && n.tagName === 'A') n.textContent = 'Receita';
+      if (n && n.tagName === 'A') n.textContent = n.getAttribute('data-curto');
       return n;
     }); }, 'Nenhum medicamento em uso registrado.'),
     secao('Contatos médicos', ordenar(def('contatos'), dados.contatos), function (r) {

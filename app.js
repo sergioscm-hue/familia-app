@@ -23,7 +23,22 @@ function el(tag, attrs, filhos) {
   [].concat(filhos || []).forEach(function (f) { if (f) e.append(f); });
   return e;
 }
-function botao(texto, acao, classe) { return el('button', { type: 'button', class: classe || '', onclick: acao }, texto); }
+function botao(texto, acao, classe) { return iconizar(el('button', { type: 'button', class: classe || '', onclick: acao }), texto); }
+
+// Ações que aparecem como ícone em todo o app. O texto continua como nome do botão (leitor de tela e dica).
+var ICONES_BOTAO = [['registrar', /^(\+ |Anexar )/], ['editar', /^(Editar|Trocar )/],
+  ['excluir', /^(Excluir|Lixeira|Eventos excluídos|Fechar|Retirar|Remover)/], ['visualizar', /^(Visualizar|Ver )/]];
+
+/** legenda: só onde dois ícones iguais ficam juntos e precisam ser distinguidos. */
+function iconizar(e, texto, legenda) {
+  var achado = ICONES_BOTAO.filter(function (i) { return i[1].test(texto); })[0];
+  if (!achado) { e.textContent = texto; return e; }
+  e.classList.add('so-icone');
+  e.setAttribute('aria-label', texto); e.setAttribute('title', texto);
+  e.replaceChildren.apply(e, [el('img', { src: 'icons/botao-' + achado[0] + '.png', alt: '' })]
+    .concat(legenda ? el('span', { 'aria-hidden': 'true' }, legenda) : []));
+  return e;
+}
 function mostrar(filhos) { tela.replaceChildren.apply(tela, filhos.filter(Boolean)); window.scrollTo(0, 0); }
 function avisar(t) { aviso.textContent = t; if (t) setTimeout(function () { if (aviso.textContent === t) aviso.textContent = ''; }, 6000); }
 
@@ -173,7 +188,7 @@ async function telaCard(card, naLixeira) {
       return el('article', { class: 'item' }, [el('h2', {}, i.nome), i.temFoto && quadroFoto(card, i), formatado(i.texto),
         !naLixeira && card === 'contatos' && zapDoTexto(i.texto) && botaoZap(zapDoTexto(i.texto)),
         !naLixeira && /^https:\/\/(drive|docs)\.google\.com\//.test(i.link) &&
-          el('a', { class: 'botao principal', href: i.link, target: '_blank', rel: 'noopener noreferrer' }, 'Visualizar'),
+          iconizar(el('a', { class: 'botao principal', href: i.link, target: '_blank', rel: 'noopener noreferrer' }), 'Visualizar'),
         admin && el('div', { class: 'linha' }, naLixeira ? [botao('Restaurar', async function () {
           if (await api({ acao: 'restaurar', card: card, id: i.id })) telaCard(card, true);
         }, 'cresce')] : [botao('Editar', function () { telaEditar(card, i); }, 'cresce'),
@@ -200,7 +215,7 @@ function telaDocumentos(itens) {
     lista.replaceChildren.apply(lista, achados.length ? achados.map(function (i) {
       return el('div', { class: 'bloco' }, [el('h2', {}, i.nome), formatado(i.texto),
         /^https:\/\/(drive|docs)\.google\.com\//.test(i.link) &&
-          el('a', { class: 'botao principal', href: i.link, target: '_blank', rel: 'noopener noreferrer' }, 'Visualizar')]);
+          iconizar(el('a', { class: 'botao principal', href: i.link, target: '_blank', rel: 'noopener noreferrer' }), 'Visualizar')]);
     }) : [el('p', {}, itens.length ? 'Nada encontrado.' : 'Nenhum documento.')]);
   }
   desenhar();
@@ -389,7 +404,7 @@ function campoFoto(card, item) {
   var retirar = botao('Retirar foto', function () { campo.value = ''; arquivo.value = ''; previa.replaceChildren(); atualizar(); });
   function atualizar() {
     var tem = campo.value === undefined ? Boolean(item.temFoto) : Boolean(campo.value);
-    escolher.textContent = tem ? 'Trocar foto' : 'Anexar foto';
+    iconizar(escolher, tem ? 'Trocar foto' : 'Anexar foto');
     retirar.hidden = !tem;
   }
   arquivo.addEventListener('change', async function () {
@@ -487,14 +502,14 @@ function detalhes(def, r) {
     if (c[2] === 'check') return el('p', { class: 'texto' }, r[c[0]] ? '✓ Pedidos resolvidos' : '☐ Pedidos pendentes');
     if (c[2] === 'link') {
       if (!/^https:\/\/(drive|docs)\.google\.com\//.test(r[c[0]])) return false;
-      var ver = el('a', { class: 'botao principal', href: r[c[0]], target: '_blank', rel: 'noopener noreferrer' }, 'Visualizar');
+      var ver = el('a', { class: 'botao principal', href: r[c[0]], target: '_blank', rel: 'noopener noreferrer' });
+      var texto = 'Visualizar', legenda = '';
       // na ficha há vários links: se o item está em branco, o nome dele vai junto do botão
       var dono = def.tipo === 'ficha' && def.campos.filter(function (x) { return x[0] === (c[0] === 'link' ? 'sus' : c[0].slice(5)); })[0];
-      // medicamento tem dois links: os botões dizem qual é qual
-      if (def.tipo === 'medicamentos') {
-        ver.textContent = c[0] === 'link' ? 'Visualizar Receita' : 'Visualizar Administração';
-      }
-      if (def.tipo === 'exames') ver.textContent = c[0] === 'link' ? 'Visualizar Laudo' : 'Visualizar Pedido';
+      // medicamentos e exames têm dois links: a legenda diz qual é qual
+      if (def.tipo === 'medicamentos') legenda = c[0] === 'link' ? 'Receita' : 'Administração';
+      if (def.tipo === 'exames') legenda = c[0] === 'link' ? 'Laudo' : 'Pedido';
+      iconizar(ver, legenda ? texto + ' ' + legenda : texto, legenda);
       return dono && !r[dono[0]] ? el('div', { class: 'bloco' }, [el('small', {}, dono[1]), ver]) : ver;
     }
     if (c[2] === 'longo') return el('div', {}, [el('small', {}, c[1]), formatado(r[c[0]])]);

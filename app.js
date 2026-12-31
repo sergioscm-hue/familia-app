@@ -309,6 +309,18 @@ function telaEditarDocumentos(itens) {
   mostrar([el('h1', {}, 'Editar documentos'), f]);
 }
 
+/** Mantém "R$ " na frente e aceita só reais com até dois centavos. */
+function campoMoeda(e) {
+  e.setAttribute('inputmode', 'decimal'); e.setAttribute('placeholder', 'R$ 0,00'); e.setAttribute('maxlength', '15');
+  e.addEventListener('input', function () {
+    var p = e.value.replace('R$', '').replace(/\./g, ',').replace(/[^\d,]/g, '').split(',');
+    var reais = p[0].slice(0, 9), centavos = p.slice(1).join('').slice(0, 2);
+    e.value = p.length > 1 ? 'R$ ' + (reais || '0') + ',' + centavos : reais ? 'R$ ' + reais : '';
+  });
+}
+
+function moedaBR(v) { return Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
+
 /** Formulário usado por todos os cards. campos: [chave, rótulo, formato, obrigatório] */
 function formulario(card, titulo, campos, valores, montar, voltar) {
   var entradas = {}, partes = [];
@@ -317,6 +329,18 @@ function formulario(card, titulo, campos, valores, montar, voltar) {
     if (formato === 'foto') {
       entradas[chave] = campoFoto(card, valores);
       return partes.push.apply(partes, [el('p', { class: 'texto' }, c[1])].concat(entradas[chave].partes));
+    }
+    if (formato === 'simnao') {
+      var opcoesSN = ['Sim', 'Não'].map(function (o) {
+        var m = el('input', { type: 'radio', name: id, value: o });
+        if (c[3]) m.setAttribute('required', '');
+        m.checked = valores[chave] === o;
+        return m;
+      });
+      entradas[chave] = { opcoes: opcoesSN, get value() { var m = this.opcoes.filter(function (x) { return x.checked; })[0]; return m ? m.value : ''; } };
+      return partes.push(el('fieldset', { class: 'simnao' }, [el('legend', {}, c[1] + (c[3] ? ' *' : ''))].concat(opcoesSN.map(function (m) {
+        return el('label', { class: 'opcao' }, [m, m.value]);
+      }))));
     }
     if (formato === 'check') {
       e = el('input', { id: id, type: 'checkbox' });
@@ -333,9 +357,11 @@ function formulario(card, titulo, campos, valores, montar, voltar) {
     else e = el('input', { id: id, type: { data: 'date', hora: 'time', link: 'url' }[formato] || 'text' });
     if (formato === 'texto') e.setAttribute('maxlength', chave === 'nome' && card !== 'saude' ? '80' : '200');
     if (formato === 'numero') e.setAttribute('inputmode', 'decimal');
+    if (formato === 'moeda') campoMoeda(e);
     if (formato === 'link') e.setAttribute('placeholder', 'Cole o link (opcional)');
     if (c[3]) e.setAttribute('required', '');
     e.value = formato === 'numero' ? (valores[chave] || '').replace('.', ',') : valores[chave] || '';
+    if (formato === 'moeda' && valores[chave]) e.value = 'R$ ' + Number(valores[chave]).toFixed(2).replace('.', ',');
     entradas[chave] = e;
     partes.push(el('label', { for: id }, c[1] + (c[3] ? ' *' : '')));
     if (formato !== 'longo') return partes.push(e);
@@ -360,6 +386,7 @@ function formulario(card, titulo, campos, valores, montar, voltar) {
     }
     var v = {};
     Object.keys(entradas).forEach(function (k) { v[k] = entradas[k].type === 'checkbox' ? (entradas[k].checked ? '1' : '') : entradas[k].value; });
+    campos.forEach(function (c) { if (c[2] === 'moeda') v[c[0]] = v[c[0]].replace('R$ ', '').replace(/,$/, ''); });
     if (await api(montar(v), true)) return voltar();
     if (aviso.textContent === MENSAGENS.card_bloqueado) pedido.hidden = false;
   } }, partes.concat(pedido, iconizar(el('button', { class: 'principal' }), 'Salvar'), botao('Cancelar', voltar)));
@@ -529,7 +556,7 @@ function detalhes(def, r) {
       return el('div', { class: 'bloco' }, [el('div', {}, [el('small', {}, c[1]), el('p', { class: 'texto' }, r.telefone)]),
         numero ? botaoZap(numero) : el('small', {}, 'Para contatar pelo WhatsApp, inclua o DDD.')]);
     }
-    return el('div', {}, [el('small', { class: c[0] === 'vacina' ? 'destaque' : '' }, c[1]), el('p', { class: 'texto' }, c[2] === 'data' ? dataBR(r[c[0]]) : c[2] === 'numero' ? r[c[0]].replace('.', ',') : r[c[0]])]);
+    return el('div', {}, [el('small', { class: c[0] === 'vacina' ? 'destaque' : '' }, c[1]), el('p', { class: 'texto' }, c[2] === 'data' ? dataBR(r[c[0]]) : c[2] === 'numero' ? r[c[0]].replace('.', ',') : c[2] === 'moeda' ? moedaBR(r[c[0]]) : r[c[0]])]);
   }).filter(Boolean);
   // na ficha, uma linha separa um item do outro; o link fica junto do item a que pertence
   if (def.tipo === 'ficha') partes.forEach(function (p, i) { if (i && p.tagName !== 'A') p.classList.add('separado'); });
@@ -607,7 +634,8 @@ function quadroNotas(dados) {
     .sort(function (a, b) { return b.r.data.localeCompare(a.r.data); });
   return el('article', { class: 'item' }, [el('h2', {}, 'Notas fiscais')].concat(notas.length ? notas.map(function (n) {
     return el('div', { class: 'linha nota' }, [el('div', { class: 'cresce' }, [el('p', { class: 'texto' }, n.quem || 'Profissional não informado'),
-      el('small', {}, n.tipo + ' · ' + dataBR(n.r.data))]),
+      el('small', {}, n.tipo + ' · ' + dataBR(n.r.data)),
+      el('p', { class: 'texto' }, n.r.valor ? moedaBR(n.r.valor) : 'Valor não informado')]),
       iconizar(el('a', { class: 'botao', href: n.r.link_nota, target: '_blank', rel: 'noopener noreferrer' }), 'Visualizar nota fiscal de ' + dataBR(n.r.data))]);
   }) : el('p', {}, 'Nenhuma nota fiscal cadastrada.')));
 }

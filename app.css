@@ -101,3 +101,5 @@ fieldset.item{margin:0;min-width:0}
 .so-icone img{width:48px;height:48px;display:block}
 .so-icone span{font-size:16px;font-weight:bold}
 .nota+.nota{border-top:1px solid var(--azul-borda);padding-top:10px}
+.simnao{border:0;margin:0;padding:0;display:flex;gap:24px;flex-wrap:wrap}.simnao legend{padding:0;margin-bottom:6px}
+.simnao input{width:24px;height:24px;min-height:0;margin:0}

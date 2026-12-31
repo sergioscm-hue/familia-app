@@ -90,6 +90,10 @@ function abrir(card) {
   if (sessao.protegidos.indexOf(card) >= 0) telaSenha(card); else telaCard(card);
 }
 
+function cabecalho() {
+  return el('div', { class: 'linha' }, [el('img', { class: 'logo', src: 'icon-a-192.png', alt: '' }), el('h1', {}, 'ARTHUR')]);
+}
+
 async function telaSenha(card) {
   if (!sessao || !card) return;
   var usuario = sessao.usuario, pode = await Bio.disponivel(), ativa = pode && Bio.ativa(usuario);
@@ -107,7 +111,7 @@ async function telaSenha(card) {
     el('button', { class: ativa ? '' : 'principal' }, 'Abrir com a senha'),
     ativa && botao('Desativar a digital neste aparelho', function () { Bio.remover(usuario); telaSenha(card); }),
     botao('Cancelar', function () { cardAberto = null; telaInicio(); })).filter(Boolean));
-  mostrar([f]);
+  mostrar([cabecalho(), f]);
 }
 
 async function abrirComDigital(card) {
@@ -125,7 +129,7 @@ async function abrirComDigital(card) {
 
 /** Tela própria: o navegador só abre o pedido de biometria a partir de um toque. */
 function telaAtivarDigital(card, senha) {
-  mostrar([el('article', { class: 'item' }, [el('h2', {}, 'Ativar a digital'),
+  mostrar([cabecalho(), el('article', { class: 'item' }, [el('h2', {}, 'Ativar a digital'),
     el('p', { class: 'texto' }, 'O celular vai pedir sua confirmação, e pode pedir duas vezes. Qualquer digital, PIN ou padrão que desbloqueia este aparelho poderá abrir os cards.'),
     botao('Confirmar com a digital', async function () {
       var falha = '';

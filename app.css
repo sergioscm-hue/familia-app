@@ -74,3 +74,13 @@ fieldset.item{margin:0;min-width:0}
 .zap img{width:26px;height:26px}
 /* 20px entre os botões da agenda e os cards (10px do espaçamento padrão + 10px) */
 .acoes-agenda{margin-bottom:10px}
+/* vinheta de abertura: a foto entra em caracol, fica e sai, em 5 segundos */
+.vinheta{position:fixed;inset:0;z-index:100;background:#1c4587;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.vinheta img{max-width:86vw;max-height:76vh;border-radius:24px;opacity:0;animation:caracol 5s ease-in-out forwards}
+@keyframes caracol{
+  0%{opacity:0;transform:rotate(-540deg) translateX(45vw) scale(.1)}
+  30%,75%{opacity:.9;transform:rotate(0deg) translateX(0vw) scale(1)}
+  100%{opacity:0;transform:rotate(360deg) translateX(30vw) scale(.1)}
+}
+@keyframes surgir{0%,100%{opacity:0}25%,75%{opacity:.9}}
+@media (prefers-reduced-motion:reduce){.vinheta img{animation-name:surgir}}

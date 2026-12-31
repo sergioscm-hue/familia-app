@@ -54,7 +54,11 @@ function telaEntrada() {
   var f = el('form', { onsubmit: async function (ev) {
     ev.preventDefault();
     var r = await api({ acao: 'entrar', usuario: f.querySelector('#u').value, senha: f.querySelector('#s').value });
-    if (r) { sessao = r; sessao.usuario = f.querySelector('#u').value.trim().toLowerCase(); telaInicio(); }
+    if (r) {
+      sessao = r; sessao.usuario = f.querySelector('#u').value.trim().toLowerCase();
+      if (sessao.vinheta) vinheta(); // cobre a tela inicial enquanto ela carrega
+      telaInicio();
+    }
   } }, [].concat(
     campo('Usuário', 'u', { autocomplete: 'username', autocapitalize: 'none', required: '' }),
     campo('Senha', 's', { type: 'password', autocomplete: 'current-password', required: '' }),
@@ -81,7 +85,8 @@ function telaInicio() {
   // a agenda só existe com o Code.gs que a informa no login
   var area = sessao.agenda && el('section', { class: 'agenda', 'aria-label': 'Agenda' }, [el('h2', {}, 'Agenda'), el('p', {}, 'Carregando…')]);
   mostrar([el('div', { class: 'linha' }, [el('img', { class: 'logo', src: 'icon-a-192.png', alt: '' }), el('h1', { class: 'cresce' }, titulo),
-    botao('Sair', async function () { await api({ acao: 'sair' }); sessao = null; telaEntrada(); })]), area, grade]);
+    sessao.gereVinheta && botao('Fotos', telaVinheta),
+    botao('Sair', async function () { await api({ acao: 'sair' }); sessao = null; telaEntrada(); })].filter(Boolean)), area, grade]);
   if (area) carregarAgenda(area);
 }
 
@@ -398,6 +403,58 @@ function campoFoto(card, item) {
   atualizar();
   campo.partes = [previa, arquivo, escolher, retirar];
   return campo;
+}
+
+// ----- Vinheta de abertura -----
+/** Foto sorteada sobre fundo azul, 5 segundos; um toque pula. Falhas fecham sem aviso. */
+function vinheta() {
+  var tampa = el('div', { class: 'vinheta', role: 'presentation' }), fim;
+  function fechar() { clearTimeout(fim); tampa.remove(); }
+  tampa.addEventListener('click', fechar);
+  document.body.append(tampa);
+  fim = setTimeout(fechar, 8000); // limite de espera pela foto
+  var anterior = '';
+  try { anterior = localStorage.getItem('vinheta') || ''; } catch (e) {}
+  fetch(window.API_URL, { method: 'POST', body: JSON.stringify({ token: sessao.token, card: 'vinheta', acao: 'sortear', anterior: anterior }) })
+    .then(function (r) { return r.json(); })
+    .then(function (r) {
+      if (!tampa.isConnected) return;
+      if (!r.foto) return fechar();
+      try { localStorage.setItem('vinheta', r.id); } catch (e) {}
+      var img = el('img', { alt: '' });
+      img.addEventListener('load', function () { clearTimeout(fim); tampa.append(img); fim = setTimeout(fechar, 5000); });
+      img.addEventListener('error', fechar);
+      img.src = r.foto;
+    }).catch(fechar);
+}
+
+async function telaVinheta() {
+  var total = el('p', {}, 'Contando as fotos…');
+  var arquivos = el('input', { type: 'file', accept: 'image/*', multiple: '', hidden: '' });
+  var incluir = botao('+ Adicionar fotos', function () { arquivos.click(); }, 'principal');
+  function contar(n) { total.textContent = n === 1 ? '1 foto na vinheta.' : n + ' fotos na vinheta.'; sessao.vinheta = n > 0; }
+  arquivos.addEventListener('change', async function () {
+    var lista = Array.from(arquivos.files), falhas = 0;
+    incluir.disabled = true;
+    for (var i = 0; i < lista.length && sessao && total.isConnected; i++) {
+      total.textContent = 'Enviando ' + (i + 1) + ' de ' + lista.length + '…';
+      var foto = null, r = null;
+      try { foto = await reduzir(lista[i]); } catch (e) {}
+      if (foto) r = await api({ acao: 'incluir', card: 'vinheta', foto: foto });
+      if (!r) falhas++;
+    }
+    arquivos.value = ''; incluir.disabled = false;
+    if (!sessao || !total.isConnected) return;
+    var c = await api({ acao: 'contar', card: 'vinheta' });
+    if (c) contar(c.total);
+    if (falhas) avisar(falhas + ' foto(s) não puderam ser enviadas.');
+  });
+  mostrar([el('div', { class: 'linha' }, [botao('←', telaInicio), el('h1', {}, 'Fotos da vinheta')]),
+    el('article', { class: 'item' }, [total,
+      el('p', { class: 'texto' }, 'Uma delas é sorteada a cada entrada. Ficam na pasta privada "APP - Vinheta" do Drive; para remover, apague lá.'),
+      arquivos, incluir, botao('Ver a vinheta', function () { if (sessao.vinheta) vinheta(); else avisar('Adicione uma foto primeiro.'); })])]);
+  var r = await api({ acao: 'contar', card: 'vinheta' });
+  if (r && total.isConnected) contar(r.total);
 }
 
 // ----- WhatsApp -----

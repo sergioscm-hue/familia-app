@@ -117,3 +117,4 @@ fieldset.item{margin:0;min-width:0}
 .linha.topo{gap:6px}.so-icone.apagado img{filter:grayscale(1);opacity:.55}
 /* ícones do cabeçalho inicial: mesmo tamanho dos do popup, à direita e no meio da altura do nome */
 .topo .so-icone{min-width:40px;min-height:44px}.topo .so-icone img{width:36px;height:36px}
+.item.opcao-config{flex-direction:row;align-items:center}.opcao-config>.cresce{flex:1;display:flex;flex-direction:column;gap:6px}

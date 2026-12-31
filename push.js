@@ -47,7 +47,7 @@ async function alternarAvisos() {
     if (!confirm('Desligar as notificações neste aparelho?')) return;
     if (!await api({ acao: 'desligar', card: 'avisos', token_push: tokenAviso() })) return;
     guardarAviso('');
-    telaInicio(); return avisar('Notificações desligadas neste aparelho.');
+    telaConfig(); return avisar('Notificações desligadas neste aparelho.');
   }
   // o pedido de permissão precisa partir direto do toque
   var permissao = await Notification.requestPermission();
@@ -55,7 +55,7 @@ async function alternarAvisos() {
   var ok = false;
   try { ok = await registrarAviso(); } catch (e) {}
   if (!sessao) return;
-  telaInicio();
+  telaConfig();
   avisar(ok ? 'Notificações ligadas neste aparelho.' : 'Não foi possível ligar as notificações.');
 }
 

@@ -103,9 +103,7 @@ function telaInicio() {
   // a agenda só existe com o Code.gs que a informa no login
   var area = sessao.agenda && el('section', { class: 'item agenda', 'aria-label': 'Agenda' }, [el('h2', {}, 'Agenda'), el('p', {}, 'Carregando…')]);
   mostrar([el('div', { class: 'linha topo' }, [el('img', { class: 'logo', src: 'icon-a-192.png', alt: '' }), el('h1', { class: 'cresce' }, titulo),
-    botaoAvisos(),
-    sessao.gereVinheta && botao('Fotos', telaVinheta),
-    botao('Configurações', function () {}), // ainda sem função: futura tela de ajustes
+    botao('Configurações', telaConfig),
     botao('Sair', async function () { await api({ acao: 'sair' }); sessao = null; telaEntrada(); })].filter(Boolean)), area, grade]);
   if (area) carregarAgenda(area);
 }
@@ -116,7 +114,7 @@ function abrir(card) {
 }
 
 /** Ícone do card ao lado do título da seção, no padrão do logo na tela inicial. */
-function iconeSecao(card) { return el('img', { class: 'logo', src: 'icons/' + card + '.png', alt: '' }); }
+function iconeSecao(nome) { return el('img', { class: 'logo', src: 'icons/' + nome + '.png', alt: '' }); }
 
 function cabecalho() {
   return el('div', { class: 'linha' }, [el('img', { class: 'logo', src: 'icon-a-192.png', alt: '' }), el('h1', {}, 'ARTHUR')]);
@@ -465,6 +463,18 @@ function campoFoto(card, item) {
   return campo;
 }
 
+// ----- Configurações -----
+function telaConfig() {
+  function opcao(titulo, texto, controle) {
+    return el('article', { class: 'item opcao-config' }, [el('div', { class: 'cresce' }, [el('h2', {}, titulo), el('p', { class: 'texto' }, texto)]), controle].filter(Boolean));
+  }
+  var sino = botaoAvisos();
+  mostrar([el('div', { class: 'linha' }, [botao('←', telaInicio), iconeSecao('botao-config'), el('h1', { class: 'cresce' }, 'Configurações')]),
+    sessao.gereVinheta && opcao('Fotos da vinheta', 'As fotos sorteadas na abertura do app.', botao('Fotos', telaVinheta)),
+    opcao('Notificações', sino ? (avisosLigados() ? 'Ligadas neste aparelho.' : 'Desligadas neste aparelho.')
+      : 'Ainda não disponíveis: falta concluir a configuração.', sino)]);
+}
+
 // ----- Vinheta de abertura -----
 /** Foto sorteada sobre fundo azul, 5 segundos; um toque pula. Falhas fecham sem aviso. */
 function vinheta() {
@@ -509,7 +519,7 @@ async function telaVinheta() {
     if (c) contar(c.total);
     if (falhas) avisar(falhas + ' foto(s) não puderam ser enviadas.');
   });
-  mostrar([el('div', { class: 'linha' }, [botao('←', telaInicio), el('h1', {}, 'Fotos da vinheta')]),
+  mostrar([el('div', { class: 'linha' }, [botao('←', telaConfig), el('h1', {}, 'Fotos da vinheta')]),
     el('article', { class: 'item' }, [total,
       el('p', { class: 'texto' }, 'Uma delas é sorteada a cada entrada. Ficam na pasta privada "APP - Vinheta" do Drive; para remover, apague lá.'),
       arquivos, incluir, botao('Ver a vinheta', function () { if (sessao.vinheta) vinheta(); else avisar('Adicione uma foto primeiro.'); })])]);

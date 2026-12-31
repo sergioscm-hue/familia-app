@@ -109,7 +109,7 @@ async function telaEventosExcluidos() {
   var itens = r.dados.eventos;
   mostrar([el('div', { class: 'linha' }, [botao('←', telaInicio), el('h1', { class: 'cresce' }, 'Histórico da agenda')])].concat(
     itens.length ? itens.map(function (e) {
-      return el('article', { class: 'item' }, [el('h2', {}, e.nome), el('small', {}, e.tipo + ' · ' + dataHora(e)),
+      return el('article', { class: 'item' }, [el('h2', {}, e.nome), el('small', {}, e.tipo + ' · ' + dataHora(e)), risco(),
         botao('Restaurar', async function () {
           if (await api({ acao: 'restaurar', card: 'agenda', tipo: 'eventos', id: e.id })) telaEventosExcluidos();
         })]);

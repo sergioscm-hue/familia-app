@@ -213,6 +213,14 @@ function barraTexto(campo, rotulo, contar) {
   return el('div', { class: 'barra-texto' }, [negrito, topico]);
 }
 
+function risco() { return el('hr', { class: 'divisor' }); }
+/** Em todos os cards: texto acima do risco, ícones de função abaixo. Sem ícones, não há risco. */
+function comRisco(partes, temBotoes) {
+  var eLink = function (p) { return p.tagName === 'A'; };
+  var texto = partes.filter(function (p) { return p && !eLink(p); }), links = partes.filter(function (p) { return p && eLink(p); });
+  return links.length || temBotoes ? texto.concat(risco(), links) : texto;
+}
+
 /** Rótulo e valor; nada se o valor estiver vazio. */
 function dado(rotulo, valor) {
   return valor ? el('div', {}, [el('small', {}, rotulo), el('p', { class: 'texto' }, valor)]) : false;
@@ -232,19 +240,22 @@ async function telaCard(card, naLixeira) {
       var presente = sessao.presentes && card === sessao.fotos, amigo = sessao.amigos && card === 'contatos';
       // cadastros antigos tinham o telefone dentro do texto
       var zap = card === 'contatos' && zapDoTexto(i.telefone || i.texto);
-      return el('article', { class: 'item' }, [el('h2', {}, i.nome), i.temFoto && quadroFoto(card, i)].concat(
+      var partes = [el('h2', {}, i.nome), i.temFoto && quadroFoto(card, i)].concat(
         presente ? [dado('Loja', i.loja), dado('Preço', i.preco && moedaBR(i.preco)), i.texto && el('div', {}, [el('small', {}, 'Observações'), formatado(i.texto)])]
           : amigo ? [dado('Telefone/Whatsapp', i.telefone), i.texto && el('div', {}, [el('small', {}, 'Observações'), formatado(i.texto)])]
-          : formatado(i.texto), [presente && dado('Cadastrado em', i.criado && new Date(i.criado).toLocaleDateString('pt-BR')),
+          : formatado(i.texto), [presente && dado('Cadastrado em', i.criado && new Date(i.criado).toLocaleDateString('pt-BR'))]);
+      var icones = [
         !naLixeira && zap && botaoZap(zap),
         !naLixeira && /^https:\/\/(drive|docs)\.google\.com\//.test(i.link) &&
-          iconizar(el('a', { class: 'botao principal', href: i.link, target: '_blank', rel: 'noopener noreferrer' }), 'Visualizar'),
+          iconizar(el('a', { class: 'botao principal', href: i.link, target: '_blank', rel: 'noopener noreferrer' }), 'Visualizar')].filter(Boolean);
+      if (icones.length || admin) partes.push(risco());
+      return el('article', { class: 'item' }, partes.concat(icones,
         admin && el('div', { class: 'linha' }, naLixeira ? [botao('Restaurar', async function () {
           if (await api({ acao: 'restaurar', card: card, id: i.id })) telaCard(card, true);
         }, 'cresce')] : [botao('Editar', function () { telaEditar(card, i); }, 'cresce'),
           botao('Excluir', async function () {
             if (confirm('Excluir "' + i.nome + '"? Ele vai para o histórico.') && await api({ acao: 'excluir', card: card, id: i.id })) telaCard(card);
-          }, 'cresce')])]).filter(Boolean));
+          }, 'cresce')])).filter(Boolean));
     }) : [el('p', {}, r.itens.length ? 'Nada encontrado.' : (naLixeira ? 'O histórico está vazio.' : 'Nenhum registro.'))]);
   }
   desenhar();
@@ -263,9 +274,9 @@ function telaDocumentos(itens) {
     var q = semAcento(busca.value);
     var achados = itens.filter(function (i) { return semAcento(i.nome + ' ' + i.texto.replace(/\*\*/g, '')).indexOf(q) >= 0; });
     lista.replaceChildren.apply(lista, achados.length ? achados.map(function (i) {
-      return el('div', { class: 'bloco' }, [el('h2', {}, i.nome), formatado(i.texto),
+      return el('div', { class: 'bloco' }, [el('h2', {}, i.nome), formatado(i.texto)].concat(comRisco([
         /^https:\/\/(drive|docs)\.google\.com\//.test(i.link) &&
-          iconizar(el('a', { class: 'botao principal', href: i.link, target: '_blank', rel: 'noopener noreferrer' }), 'Visualizar')]);
+          iconizar(el('a', { class: 'botao principal', href: i.link, target: '_blank', rel: 'noopener noreferrer' }), 'Visualizar')])));
     }) : [el('p', {}, itens.length ? 'Nada encontrado.' : 'Nenhum documento.')]);
   }
   desenhar();
@@ -646,18 +657,7 @@ function registro(def, r, naLixeira, comTipo) {
   var alterar = async function (acao) {
     if (await api({ acao: acao, card: 'saude', tipo: def.tipo, id: r.id })) recarregar();
   };
-  var partes = detalhes(def, r), risco = function () { return el('hr', { class: 'divisor' }); };
-  if (def.tipo === 'medicamentos') partes.push(risco()); // separa os links dos botões de edição
-  // nos contatos, o risco fica entre o último campo escrito e o ícone do link (ou os botões de edição)
-  if (def.tipo === 'contatos') {
-    var link = partes.filter(function (p) { return p.tagName === 'A'; })[0];
-    partes.splice(link ? partes.indexOf(link) : partes.length, 0, risco());
-  }
-  // nas consultas, tudo o que é texto (inclusive a situação dos pedidos) fica acima do risco; os ícones, abaixo
-  if (def.tipo === 'consultas') {
-    var eLink = function (p) { return p.tagName === 'A'; };
-    partes = partes.filter(function (p) { return !eLink(p); }).concat(risco(), partes.filter(eLink));
-  }
+  var partes = comRisco(detalhes(def, r), sessao.papel === 'admin');
   return el('article', { class: 'item' }, [comTipo && el('h2', {}, def.nome)].concat(partes,
     sessao.papel === 'admin' && el('div', { class: 'linha' }, naLixeira ? [botao('Restaurar', function () { alterar('restaurar'); }, 'cresce')]
       : [botao('Editar', function () { editarSaude(def, r); }, 'cresce'),
@@ -681,6 +681,7 @@ function pendencia(def, r) {
   return el('article', { class: 'item' }, [
     el('h2', {}, 'Pendências da Consulta do(a) profissional ' + r.profissional + ' no dia ' + dataBR(r.data)),
     formatado(r.orientacoes),
+    sessao.papel === 'admin' && risco(),
     sessao.papel === 'admin' && el('div', { class: 'linha' }, [
       botao('✓ Resolvido', async function () {
         if (!confirm('Marcar estes pedidos como resolvidos?')) return;

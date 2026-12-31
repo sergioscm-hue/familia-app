@@ -115,3 +115,5 @@ fieldset.item{margin:0;min-width:0}
 .janela .so-icone{min-width:44px;min-height:44px}.janela .so-icone img{width:36px;height:36px}
 /* quatro itens no cabeçalho da tela inicial cabem em telas estreitas */
 .linha.topo{gap:6px}.so-icone.apagado img{filter:grayscale(1);opacity:.55}
+/* ícones do cabeçalho inicial: mesmo tamanho dos do popup, à direita e no meio da altura do nome */
+.topo .so-icone{min-width:40px;min-height:44px}.topo .so-icone img{width:36px;height:36px}

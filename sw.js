@@ -1,6 +1,6 @@
 // Guarda só a "casca" do app. Respostas com dados (POST) nunca são armazenadas.
-var CACHE = 'casca-v70';
-var ARQUIVOS = ['./', 'index.html', 'app.css', 'app.js', 'oms.js', 'agenda.js', 'calendario.js', 'push.js', 'vendor/firebase-app-compat.js', 'vendor/firebase-messaging-compat.js', 'icons/botao-sino.png', 'icons/badge.png', 'bio.js', 'manifest.webmanifest', 'icon-a-192.png', 'icon-a-512.png', 'icons/documentos.png', 'icons/saude.png', 'icons/escola.png', 'icons/contatos.png', 'icons/rotina.png', 'icons/anotacoes.png', 'icons/whatsapp.png', 'icons/botao-registrar.png', 'icons/botao-editar.png', 'icons/botao-delete.png', 'icons/botao-lixeira.png', 'icons/botao-visualizar.png', 'icons/botao-salvar.png', 'icons/botao-voltar.png', 'icons/botao-historico.png', 'icons/botao-sair.png', 'icons/botao-fotos.png'];
+var CACHE = 'casca-v71';
+var ARQUIVOS = ['./', 'index.html', 'app.css', 'app.js', 'oms.js', 'agenda.js', 'calendario.js', 'push.js', 'vendor/firebase-app-compat.js', 'vendor/firebase-messaging-compat.js', 'icons/botao-sino.png', 'icons/badge.png', 'icons/botao-config.png', 'bio.js', 'manifest.webmanifest', 'icon-a-192.png', 'icon-a-512.png', 'icons/documentos.png', 'icons/saude.png', 'icons/escola.png', 'icons/contatos.png', 'icons/rotina.png', 'icons/anotacoes.png', 'icons/whatsapp.png', 'icons/botao-registrar.png', 'icons/botao-editar.png', 'icons/botao-delete.png', 'icons/botao-lixeira.png', 'icons/botao-visualizar.png', 'icons/botao-salvar.png', 'icons/botao-voltar.png', 'icons/botao-historico.png', 'icons/botao-sair.png', 'icons/botao-fotos.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(ARQUIVOS); }));
 });

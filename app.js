@@ -26,7 +26,7 @@ function el(tag, attrs, filhos) {
 function botao(texto, acao, classe) { return iconizar(el('button', { type: 'button', class: classe || '', onclick: acao }), texto); }
 
 // Ações que aparecem como ícone em todo o app. O texto continua como nome do botão (leitor de tela e dica).
-var ICONES_BOTAO = [['sino', /^Notificações/], ['sair', /^Sair$/], ['fotos', /^Fotos$/], ['voltar', /^←/], ['registrar', /^(\+ |Anexar )/], ['salvar', /^Salvar/], ['editar', /^(Editar|Trocar )/],
+var ICONES_BOTAO = [['config', /^Configurações$/], ['sino', /^Notificações/], ['sair', /^Sair$/], ['fotos', /^Fotos$/], ['voltar', /^←/], ['registrar', /^(\+ |Anexar )/], ['salvar', /^Salvar/], ['editar', /^(Editar|Trocar )/],
   ['historico', /^Histórico/], ['lixeira', /^(Excluir|Retirar|Remover)/], ['delete', /^(Fechar|Cancelar)/], ['visualizar', /^(Visualizar|Ver )/]];
 
 /** legenda: só onde dois ícones iguais ficam juntos e precisam ser distinguidos. */
@@ -105,6 +105,7 @@ function telaInicio() {
   mostrar([el('div', { class: 'linha topo' }, [el('img', { class: 'logo', src: 'icon-a-192.png', alt: '' }), el('h1', { class: 'cresce' }, titulo),
     botaoAvisos(),
     sessao.gereVinheta && botao('Fotos', telaVinheta),
+    botao('Configurações', function () {}), // ainda sem função: futura tela de ajustes
     botao('Sair', async function () { await api({ acao: 'sair' }); sessao = null; telaEntrada(); })].filter(Boolean)), area, grade]);
   if (area) carregarAgenda(area);
 }

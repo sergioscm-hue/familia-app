@@ -75,8 +75,7 @@ function telaInicio() {
   var titulo = sessao.titulo.replace(/^APP\s+/i, '');
   cardAberto = null; document.title = titulo;
   var grade = el('div', { class: 'grade' }, Object.keys(NOMES).map(function (c) {
-    return el('button', { type: 'button', onclick: function () { abrir(c); } }, [icone(c), el('span', {}, NOMES[c]),
-      el('small', {}, sessao.protegidos.indexOf(c) >= 0 ? 'Pede senha' : '')]);
+    return el('button', { type: 'button', onclick: function () { abrir(c); } }, [icone(c), el('span', {}, NOMES[c])]);
   }));
   // a agenda só existe com o Code.gs que a informa no login
   var area = sessao.agenda && el('section', { class: 'agenda', 'aria-label': 'Agenda' }, [el('h2', {}, 'Agenda'), el('p', {}, 'Carregando…')]);

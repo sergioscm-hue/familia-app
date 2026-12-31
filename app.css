@@ -121,3 +121,8 @@ fieldset.item{margin:0;min-width:0}
 .barra-texto{display:flex;gap:4px;justify-content:flex-start}.barra-texto .so-icone{min-width:36px;min-height:36px}.barra-texto .so-icone img{width:24px;height:24px}
 .texto.forte{font-weight:bold}
 .divisor{width:100%;margin:2px 0;border:0;border-top:1px solid var(--azul-borda)}
+/* dois ícones na mesma linha: o primeiro na ponta esquerda, o último na direita */
+.linha.pontas,.item .linha:has(>.so-icone+.so-icone){justify-content:space-between}
+.linha.pontas>.so-icone:last-child,.item .linha>.so-icone:last-child{margin-left:auto}
+.item .linha>.so-icone.cresce{flex:0 0 auto}
+.linha.pontas{padding:0 17px}

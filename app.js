@@ -213,6 +213,8 @@ function barraTexto(campo, rotulo, contar) {
   return el('div', { class: 'barra-texto' }, [negrito, topico]);
 }
 
+/** Abaixo da lista: adicionar à esquerda, histórico à direita. */
+function rodapeLista(adicionar, historico) { return el('div', { class: 'linha pontas' }, [adicionar, historico].filter(Boolean)); }
 function risco() { return el('hr', { class: 'divisor' }); }
 /** Em todos os cards: texto acima do risco, ícones de função abaixo. Sem ícones, não há risco. */
 function comRisco(partes, temBotoes) {
@@ -261,8 +263,8 @@ async function telaCard(card, naLixeira) {
   desenhar();
   mostrar([el('div', { class: 'linha' }, [botao('←', function () { if (naLixeira) telaCard(card); else telaInicio(); }),
     iconeSecao(card), el('h1', { class: 'cresce' }, NOMES[card] + (naLixeira ? ' (histórico)' : ''))]), busca, lista,
-    admin && !naLixeira && botao('+ Novo registro', function () { telaEditar(card, {}); }, 'principal'),
-    admin && !naLixeira && botao('Histórico', function () { telaCard(card, true); })]);
+    admin && !naLixeira && rodapeLista(botao('+ Novo registro', function () { telaEditar(card, {}); }, 'principal'),
+      botao('Histórico', function () { telaCard(card, true); }))]);
 }
 
 // ----- Documentos: um só card com todos, e uma só tela para editá-los -----
@@ -281,8 +283,8 @@ function telaDocumentos(itens) {
   }
   desenhar();
   mostrar([el('div', { class: 'linha' }, [botao('←', telaInicio), iconeSecao('documentos'), el('h1', { class: 'cresce' }, 'Documentos')]), busca, lista,
-    admin && botao('Editar documentos', function () { telaEditarDocumentos(itens); }, 'principal'),
-    admin && botao('Histórico', function () { telaCard('documentos', true); })]);
+    admin && rodapeLista(botao('Editar documentos', function () { telaEditarDocumentos(itens); }, 'principal'),
+      botao('Histórico', function () { telaCard('documentos', true); }))]);
 }
 
 function telaEditarDocumentos(itens) {
@@ -949,8 +951,8 @@ async function telaSaude(tipo, naLixeira) {
     if (naLixeira) telaSaude(tipo); else if (def || verPendencias || verRelatorios) telaSaude(); else telaInicio();
   }), !tipo && iconeSecao('saude'), el('h1', { class: 'cresce' }, titulo)].filter(Boolean)), !verRelatorios && busca,
   tipo === 'vacinas' && !naLixeira && botao('Calendário de vacinação (Criança)', telaCalendario, 'principal'), lista,
-  def && admin && !naLixeira && botao('+ Novo registro', function () { editarSaude(def, {}); }, 'principal'),
-  admin && !naLixeira && !verPendencias && !verRelatorios && botao('Histórico', function () { telaSaude(tipo, true); })]);
+  admin && !naLixeira && !verPendencias && !verRelatorios && rodapeLista(def && botao('+ Novo registro', function () { editarSaude(def, {}); }, 'principal'),
+    botao('Histórico', function () { telaSaude(tipo, true); }))]);
 }
 
 // Fora do app: card protegido é fechado

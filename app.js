@@ -831,7 +831,7 @@ function grafico(titulo, registros, chave, nascimento, semMedidas) {
   else g.append(svg('text', { x: 48, y: 192 }, rotulo(x0, pts[0])), svg('text', { x: 292, y: 192, 'text-anchor': 'end' }, rotulo(x1, pts[pts.length - 1])));
 
   var u = pts[pts.length - 1];
-  caixa.append(g, el('small', {}, 'Última medida: ' + num(u.v) + ' em ' + u.d));
+  caixa.append(g, el('small', {}, el('strong', {}, 'Última medida: ' + num(u.v) + ' em ' + u.d)));
   if (!comOMS) caixa.append(el('small', {}, 'Para comparar com a OMS, preencha a data de nascimento na ficha fixa.'));
   else {
     var p = lms(chave, u.x);

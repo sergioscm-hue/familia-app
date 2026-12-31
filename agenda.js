@@ -79,13 +79,28 @@ function cartaoEvento(e, classes, centro) {
   return c;
 }
 
+/** Abre o Google Agenda com o evento preenchido; a pessoa confere e salva. Com horário, dura 1 hora. */
+function linkGoogleAgenda(e) {
+  var p = function (n) { return (n < 10 ? '0' : '') + n; };
+  var d = e.data.split('-').map(Number), h = (e.hora || '').split(':').map(Number);
+  // contas em UTC só para somar 1 hora ou 1 dia; o horário continua sendo o do Brasil (ctz)
+  var ini = new Date(Date.UTC(d[0], d[1] - 1, d[2], h[0] || 0, h[1] || 0));
+  var fim = new Date(ini.getTime() + (e.hora ? 3600000 : 86400000));
+  var fmt = function (x) {
+    return x.getUTCFullYear() + p(x.getUTCMonth() + 1) + p(x.getUTCDate()) + (e.hora ? 'T' + p(x.getUTCHours()) + p(x.getUTCMinutes()) + '00' : '');
+  };
+  return 'https://calendar.google.com/calendar/render?' + new URLSearchParams({ action: 'TEMPLATE', text: e.nome + ' (' + e.tipo + ')',
+    dates: fmt(ini) + '/' + fmt(fim), ctz: 'America/Sao_Paulo', details: (e.descricao || '').replace(/\*\*/g, '') }).toString();
+}
+
 /** Janela sobre a tela com a descrição do evento. */
 function abrirEvento(e) {
   var admin = sessao.papel === 'admin';
   var j = el('dialog', { class: 'janela' + cor(e), 'aria-label': e.nome });
   function fechar() { j.close(); j.remove(); }
-  j.append.apply(j, [el('small', {}, e.tipo + ' · ' + dataHora(e)), el('h2', {}, e.nome),
+  j.append.apply(j, [el('small', {}, e.tipo), el('small', { class: 'hora-evento' }, dataHora(e)), el('h2', {}, e.nome),
     e.descricao ? formatado(e.descricao) : el('p', {}, 'Sem descrição.'),
+    el('a', { class: 'google-agenda', href: linkGoogleAgenda(e), target: '_blank', rel: 'noopener noreferrer' }, 'Inserir no Google Agenda'),
     admin && risco(),
     el('div', { class: 'rodape' }, [].concat(admin ? [
       botao('Editar', function () { fechar(); editarEvento(e); }),
@@ -96,7 +111,8 @@ function abrirEvento(e) {
       })] : [], botao('Fechar', fechar)))].filter(Boolean));
   j.addEventListener('cancel', function () { j.remove(); });
   tela.append(j); // sai junto com a tela se a sessão terminar
-  j.showModal();
+  j.setAttribute('tabindex', '-1');
+  j.showModal(); j.focus(); // sem isso o link já abre com o contorno de foco
 }
 
 function editarEvento(e) {

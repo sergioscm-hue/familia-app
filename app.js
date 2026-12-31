@@ -27,7 +27,7 @@ function botao(texto, acao, classe) { return iconizar(el('button', { type: 'butt
 
 // Ações que aparecem como ícone em todo o app. O texto continua como nome do botão (leitor de tela e dica).
 var ICONES_BOTAO = [['voltar', /^←/], ['registrar', /^(\+ |Anexar )/], ['salvar', /^Salvar/], ['editar', /^(Editar|Trocar )/],
-  ['lixeira', /^(Lixeira|Eventos excluídos)/], ['delete', /^(Excluir|Fechar|Cancelar|Retirar|Remover)/], ['visualizar', /^(Visualizar|Ver )/]];
+  ['historico', /^Histórico/], ['lixeira', /^(Excluir|Retirar|Remover)/], ['delete', /^(Fechar|Cancelar)/], ['visualizar', /^(Visualizar|Ver )/]];
 
 /** legenda: só onde dois ícones iguais ficam juntos e precisam ser distinguidos. */
 function iconizar(e, texto, legenda) {
@@ -197,15 +197,15 @@ async function telaCard(card, naLixeira) {
           if (await api({ acao: 'restaurar', card: card, id: i.id })) telaCard(card, true);
         }, 'cresce')] : [botao('Editar', function () { telaEditar(card, i); }, 'cresce'),
           botao('Excluir', async function () {
-            if (confirm('Mover "' + i.nome + '" para a lixeira?') && await api({ acao: 'excluir', card: card, id: i.id })) telaCard(card);
+            if (confirm('Excluir "' + i.nome + '"? Ele vai para o histórico.') && await api({ acao: 'excluir', card: card, id: i.id })) telaCard(card);
           }, 'cresce')])]);
-    }) : [el('p', {}, r.itens.length ? 'Nada encontrado.' : (naLixeira ? 'A lixeira está vazia.' : 'Nenhum registro.'))]);
+    }) : [el('p', {}, r.itens.length ? 'Nada encontrado.' : (naLixeira ? 'O histórico está vazio.' : 'Nenhum registro.'))]);
   }
   desenhar();
   mostrar([el('div', { class: 'linha' }, [botao('←', function () { if (naLixeira) telaCard(card); else telaInicio(); }),
-    iconeSecao(card), el('h1', { class: 'cresce' }, NOMES[card] + (naLixeira ? ' (lixeira)' : ''))]), busca, lista,
+    iconeSecao(card), el('h1', { class: 'cresce' }, NOMES[card] + (naLixeira ? ' (histórico)' : ''))]), busca, lista,
     admin && !naLixeira && botao('+ Novo registro', function () { telaEditar(card, {}); }, 'principal'),
-    admin && !naLixeira && botao('Lixeira', function () { telaCard(card, true); })]);
+    admin && !naLixeira && botao('Histórico', function () { telaCard(card, true); })]);
 }
 
 // ----- Documentos: um só card com todos, e uma só tela para editá-los -----
@@ -225,7 +225,7 @@ function telaDocumentos(itens) {
   desenhar();
   mostrar([el('div', { class: 'linha' }, [botao('←', telaInicio), iconeSecao('documentos'), el('h1', { class: 'cresce' }, 'Documentos')]), busca, lista,
     admin && botao('Editar documentos', function () { telaEditarDocumentos(itens); }, 'principal'),
-    admin && botao('Lixeira', function () { telaCard('documentos', true); })]);
+    admin && botao('Histórico', function () { telaCard('documentos', true); })]);
 }
 
 function telaEditarDocumentos(itens) {
@@ -251,13 +251,13 @@ function telaEditarDocumentos(itens) {
         texto.setRangeText('**' + sel + '**', a, b, 'select'); contar();
       })), texto, contador,
       el('label', { for: link.id }, 'Link'), link,
-      iconizar(botao('Remover este documento', function () {
+      botao('Remover este documento', function () {
         if (bloco.item.id) {
-          if (!confirm('Remover este documento? Ele vai para a lixeira quando você salvar.')) return;
+          if (!confirm('Remover este documento? Ele vai para o histórico quando você salvar.')) return;
           removidos.push(bloco.item);
         }
         blocos.splice(blocos.indexOf(bloco), 1); bloco.tela.remove();
-      }), 'Remover este documento', 'Remover documento')]);
+      })]);
     blocos.push(bloco); area.append(bloco.tela);
     return nome;
   }
@@ -305,7 +305,7 @@ function telaEditarDocumentos(itens) {
     if (ok) return telaCard('documentos');
     if (aviso.textContent.indexOf(MENSAGENS.card_bloqueado) === 0) pedido.hidden = false;
   } }, [area, botao('+ Adicionar documento', function () { incluir({}).focus(); }), pedido, salvar,
-    iconizar(botao('Cancelar', function () { telaCard('documentos'); }), 'Cancelar', 'Cancelar')]);
+    botao('Cancelar', function () { telaCard('documentos'); })]);
   mostrar([el('h1', {}, 'Editar documentos'), f]);
 }
 
@@ -432,7 +432,7 @@ function campoFoto(card, item) {
   var previa = el('div', { class: 'foto' });
   var arquivo = el('input', { type: 'file', accept: 'image/*', hidden: '' });
   var escolher = botao('Anexar foto', function () { arquivo.click(); }, 'principal');
-  var retirar = iconizar(botao('Retirar foto', function () { campo.value = ''; arquivo.value = ''; previa.replaceChildren(); atualizar(); }), 'Retirar foto', 'Retirar foto');
+  var retirar = botao('Retirar foto', function () { campo.value = ''; arquivo.value = ''; previa.replaceChildren(); atualizar(); });
   function atualizar() {
     var tem = campo.value === undefined ? Boolean(item.temFoto) : Boolean(campo.value);
     iconizar(escolher, tem ? 'Trocar foto' : 'Anexar foto');
@@ -588,7 +588,7 @@ function registro(def, r, naLixeira, comTipo) {
   return el('article', { class: 'item' }, [comTipo && el('h2', {}, def.nome)].concat(detalhes(def, r),
     sessao.papel === 'admin' && el('div', { class: 'linha' }, naLixeira ? [botao('Restaurar', function () { alterar('restaurar'); }, 'cresce')]
       : [botao('Editar', function () { editarSaude(def, r); }, 'cresce'),
-        botao('Excluir', function () { if (confirm('Mover este registro para a lixeira?')) alterar('excluir'); }, 'cresce')])));
+        botao('Excluir', function () { if (confirm('Excluir este registro? Ele vai para o histórico.')) alterar('excluir'); }, 'cresce')])));
 }
 
 function editarSaude(def, r, aoVoltar) {
@@ -846,7 +846,7 @@ async function telaSaude(tipo, naLixeira) {
       if (!partes.length) partes = [el('p', {}, busca.value ? 'Nada encontrado.' : 'Nenhuma pendência.')];
     } else if (def || naLixeira || busca.value) {
       partes = def ? achados(def) : [].concat.apply([], tipos.map(function (d) { return achados(d, true); }));
-      if (!partes.length) partes = [el('p', {}, busca.value ? 'Nada encontrado.' : (naLixeira ? 'A lixeira está vazia.' : 'Nenhum registro.'))];
+      if (!partes.length) partes = [el('p', {}, busca.value ? 'Nada encontrado.' : (naLixeira ? 'O histórico está vazio.' : 'Nenhum registro.'))];
     } else {
       partes = [botao('Ficha de emergência', function () { telaEmergencia(dados); }, 'emergencia'),
         el('div', { class: 'grade sub' }, tipos.map(function (d) {
@@ -870,13 +870,13 @@ async function telaSaude(tipo, naLixeira) {
     lista.replaceChildren.apply(lista, partes);
   }
   desenhar();
-  var titulo = nome + (naLixeira ? ' (lixeira)' : '');
+  var titulo = nome + (naLixeira ? ' (histórico)' : '');
   mostrar([el('div', { class: 'linha' }, [botao('←', function () {
     if (naLixeira) telaSaude(tipo); else if (def || verPendencias || verRelatorios) telaSaude(); else telaInicio();
   }), !tipo && iconeSecao('saude'), el('h1', { class: 'cresce' }, titulo)].filter(Boolean)), !verRelatorios && busca,
   tipo === 'vacinas' && !naLixeira && botao('Calendário de vacinação (Criança)', telaCalendario, 'principal'), lista,
   def && admin && !naLixeira && botao('+ Novo registro', function () { editarSaude(def, {}); }, 'principal'),
-  admin && !naLixeira && !verPendencias && !verRelatorios && botao('Lixeira', function () { telaSaude(tipo, true); })]);
+  admin && !naLixeira && !verPendencias && !verRelatorios && botao('Histórico', function () { telaSaude(tipo, true); })]);
 }
 
 // Fora do app: card protegido é fechado

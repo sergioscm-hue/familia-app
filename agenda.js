@@ -12,7 +12,7 @@ async function carregarAgenda(area) {
     r ? linhaDoTempo(area, r.dados.eventos) : el('p', {}, 'Não foi possível carregar a agenda.'),
     admin && el('div', { class: 'linha acoes-agenda' }, [
       botao('+ Cadastrar evento', function () { editarEvento({}); }, 'principal cresce'),
-      botao('Eventos excluídos', telaEventosExcluidos, 'cresce')])].filter(Boolean));
+      botao('Histórico da agenda', telaEventosExcluidos, 'cresce')])].filter(Boolean));
   var rolo = area.querySelector('.rolo'), hoje = area.querySelector('.hoje');
   if (rolo && hoje) rolo.scrollLeft = Math.max(0, parseFloat(hoje.style.left) - 40); // abre em "Hoje"
 }
@@ -88,12 +88,12 @@ function abrirEvento(e) {
     e.descricao ? formatado(e.descricao) : el('p', {}, 'Sem descrição.'),
     admin && el('div', { class: 'linha' }, [
       botao('Editar', function () { fechar(); editarEvento(e); }, 'cresce'),
-      iconizar(botao('Excluir', async function () {
+      botao('Excluir', async function () {
         if (!confirm('Excluir este evento?')) return;
         fechar();
         if (await api({ acao: 'excluir', card: 'agenda', tipo: 'eventos', id: e.id })) telaInicio();
-      }, 'cresce'), 'Excluir', 'Excluir')]),
-    iconizar(botao('Fechar', fechar), 'Fechar', 'Fechar')].filter(Boolean));
+      }, 'cresce')]),
+    botao('Fechar', fechar)].filter(Boolean));
   j.addEventListener('cancel', function () { j.remove(); });
   tela.append(j); // sai junto com a tela se a sessão terminar
   j.showModal();
@@ -108,7 +108,7 @@ async function telaEventosExcluidos() {
   var r = await api({ acao: 'lixeira', card: 'agenda' });
   if (!r) return;
   var itens = r.dados.eventos;
-  mostrar([el('div', { class: 'linha' }, [botao('←', telaInicio), el('h1', { class: 'cresce' }, 'Eventos excluídos')])].concat(
+  mostrar([el('div', { class: 'linha' }, [botao('←', telaInicio), el('h1', { class: 'cresce' }, 'Histórico da agenda')])].concat(
     itens.length ? itens.map(function (e) {
       return el('article', { class: 'item' }, [el('h2', {}, e.nome), el('small', {}, e.tipo + ' · ' + dataHora(e)),
         botao('Restaurar', async function () {

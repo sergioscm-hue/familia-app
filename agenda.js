@@ -11,8 +11,8 @@ async function carregarAgenda(area) {
   area.replaceChildren.apply(area, [el('h2', {}, 'Agenda'),
     r ? linhaDoTempo(area, r.dados.eventos) : el('p', {}, 'Não foi possível carregar a agenda.'),
     admin && el('div', { class: 'linha acoes-agenda' }, [
-      botao('+ Cadastrar evento', function () { editarEvento({}); }, 'principal cresce'),
-      botao('Histórico da agenda', telaEventosExcluidos, 'cresce')])].filter(Boolean));
+      // o histórico saiu da tela a pedido; telaEventosExcluidos continua pronta para ser chamada de outro lugar
+      botao('+ Cadastrar evento', function () { editarEvento({}); }, 'principal')])].filter(Boolean));
   var rolo = area.querySelector('.rolo'), hoje = area.querySelector('.hoje');
   if (rolo && hoje) rolo.scrollLeft = Math.max(0, parseFloat(hoje.style.left) - 40); // abre em "Hoje"
 }

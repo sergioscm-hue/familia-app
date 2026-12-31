@@ -75,7 +75,9 @@ fieldset.item{margin:0;min-width:0}
 }
 .zap{align-self:center}
 /* 20px entre os botões da agenda e os cards (10px do espaçamento padrão + 10px) */
-.acoes-agenda{margin-bottom:10px}
+.acoes-agenda{justify-content:center}
+/* a agenda inteira (título, linha do tempo e botão) num só card */
+.item.agenda{padding:8px;gap:6px}.agenda h2{text-align:center}
 /* vinheta de abertura: a foto entra em caracol, fica e sai, em 5 segundos */
 .vinheta{position:fixed;inset:0;z-index:100;background:#198fec;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .vinheta img{max-width:86vw;max-height:76vh;border-radius:24px;opacity:0;animation:caracol 5s ease-in-out forwards}

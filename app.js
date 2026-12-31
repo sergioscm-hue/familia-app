@@ -99,7 +99,7 @@ function telaInicio() {
     return el('button', { type: 'button', onclick: function () { abrir(c); } }, [icone(c), el('span', {}, NOMES[c])]);
   }));
   // a agenda só existe com o Code.gs que a informa no login
-  var area = sessao.agenda && el('section', { class: 'agenda', 'aria-label': 'Agenda' }, [el('h2', {}, 'Agenda'), el('p', {}, 'Carregando…')]);
+  var area = sessao.agenda && el('section', { class: 'item agenda', 'aria-label': 'Agenda' }, [el('h2', {}, 'Agenda'), el('p', {}, 'Carregando…')]);
   mostrar([el('div', { class: 'linha' }, [el('img', { class: 'logo', src: 'icon-a-192.png', alt: '' }), el('h1', { class: 'cresce' }, titulo),
     sessao.gereVinheta && botao('Fotos', telaVinheta),
     botao('Sair', async function () { await api({ acao: 'sair' }); sessao = null; telaEntrada(); })].filter(Boolean)), area, grade]);

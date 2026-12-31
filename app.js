@@ -27,7 +27,7 @@ function botao(texto, acao, classe) { return iconizar(el('button', { type: 'butt
 
 // Ações que aparecem como ícone em todo o app. O texto continua como nome do botão (leitor de tela e dica).
 var ICONES_BOTAO = [['config', /^Configurações$/], ['sino', /^Notificações/], ['sair', /^Sair$/], ['fotos', /^Fotos$/], ['voltar', /^←/], ['registrar', /^(\+ |Anexar )/], ['salvar', /^Salvar/], ['editar', /^(Editar|Trocar )/],
-  ['historico', /^Histórico/], ['lixeira', /^(Excluir|Retirar|Remover)/], ['delete', /^(Fechar|Cancelar)/], ['visualizar', /^(Visualizar|Ver )/]];
+  ['historico', /^Histórico/], ['lixeira', /^(Excluir|Retirar|Remover)/], ['delete', /^(Fechar|Cancelar)/], ['negrito', /^Negrito$/], ['topico', /^Tópicos$/], ['visualizar', /^(Visualizar|Ver )/]];
 
 /** legenda: só onde dois ícones iguais ficam juntos e precisam ser distinguidos. */
 function iconizar(e, texto, legenda) {
@@ -180,6 +180,39 @@ function formatado(texto) {
   }));
 }
 
+/** Negrito e tópicos, lado a lado, acima de cada caixa de texto. */
+function barraTexto(campo, rotulo, contar) {
+  var negrito = botao('Negrito', function () {
+    var a = campo.selectionStart, b = campo.selectionEnd, sel = campo.value.slice(a, b);
+    if (!sel.trim()) return avisar('Selecione primeiro o trecho.');
+    campo.setRangeText('**' + sel + '**', a, b, 'select'); contar();
+  });
+  // liga ou desliga o tópico nas linhas em que está o cursor ou a seleção
+  var topico = botao('Tópicos', function () {
+    var v = campo.value, a = campo.selectionStart, b = campo.selectionEnd;
+    var ini = v.lastIndexOf('\n', a - 1) + 1, fim = v.indexOf('\n', b);
+    if (a === 0) ini = 0;
+    if (fim < 0) fim = v.length;
+    var linhas = v.slice(ini, fim).split('\n');
+    var tirar = linhas.every(function (l) { return l.indexOf('• ') === 0; });
+    var novo = linhas.map(function (l) { return tirar ? l.slice(2) : l.indexOf('• ') === 0 ? l : '• ' + l; }).join('\n');
+    campo.focus();
+    campo.setRangeText(novo, ini, fim, 'end'); contar();
+  });
+  negrito.setAttribute('aria-label', 'Negrito em ' + rotulo);
+  topico.setAttribute('aria-label', 'Tópicos em ' + rotulo);
+  // Enter num tópico abre o próximo; Enter num tópico vazio encerra a lista
+  campo.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Enter' || ev.shiftKey || ev.isComposing || campo.selectionStart !== campo.selectionEnd) return;
+    var v = campo.value, p = campo.selectionStart, ini = p ? v.lastIndexOf('\n', p - 1) + 1 : 0, linha = v.slice(ini, p);
+    if (linha.indexOf('• ') !== 0) return;
+    ev.preventDefault();
+    if (linha === '• ') campo.setRangeText('', ini, p, 'end'); else campo.setRangeText('\n• ', p, p, 'end');
+    contar();
+  });
+  return el('div', { class: 'barra-texto' }, [negrito, topico]);
+}
+
 /** Rótulo e valor; nada se o valor estiver vazio. */
 function dado(rotulo, valor) {
   return valor ? el('div', {}, [el('small', {}, rotulo), el('p', { class: 'texto' }, valor)]) : false;
@@ -255,11 +288,7 @@ function telaEditarDocumentos(itens) {
     bloco.tela = el('fieldset', { class: 'item' }, [
       el('label', { for: nome.id }, 'Nome *'), nome,
       el('label', { for: texto.id }, 'Texto'),
-      el('div', {}, botao('N', function () {
-        var a = texto.selectionStart, b = texto.selectionEnd, sel = texto.value.slice(a, b);
-        if (!sel.trim()) return avisar('Selecione primeiro o trecho.');
-        texto.setRangeText('**' + sel + '**', a, b, 'select'); contar();
-      })), texto, contador,
+      barraTexto(texto, 'Texto', contar), texto, contador,
       el('label', { for: link.id }, 'Link'), link,
       botao('Remover este documento', function () {
         if (bloco.item.id) {
@@ -378,13 +407,7 @@ function formulario(card, titulo, campos, valores, montar, voltar) {
     var contador = el('p', { class: 'contador' });
     function contar() { contador.textContent = e.value.replace(/\*\*/g, '').length + ' / ' + max.toLocaleString('pt-BR'); }
     e.addEventListener('input', contar); contar();
-    var negrito = botao('N', function () {
-      var a = e.selectionStart, b = e.selectionEnd, sel = e.value.slice(a, b);
-      if (!sel.trim()) return avisar('Selecione primeiro o trecho.');
-      e.setRangeText('**' + sel + '**', a, b, 'select'); contar();
-    });
-    negrito.setAttribute('aria-label', 'Negrito em ' + c[1]);
-    partes.push(el('div', {}, negrito), e, contador);
+    partes.push(barraTexto(e, c[1], contar), e, contador);
   });
   var senha = el('input', { id: 'sc', type: 'password', autocomplete: 'off' });
   var pedido = el('div', { hidden: '' }, [el('label', { for: 'sc' }, 'O card foi bloqueado. Digite a senha do card e salve de novo.'), senha]);

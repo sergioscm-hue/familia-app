@@ -810,7 +810,7 @@ async function telaSaude(tipo, naLixeira) {
     if (verRelatorios) {
       var quando = (dados.ficha[0] || {}).nascimento;
       partes = [quadroEspecialidades(dados.consultas), quadroNotas(dados), grafico('Peso (kg)', dados.crescimento, 'peso', quando),
-        grafico('Crescimento: altura (cm)', dados.crescimento, 'altura', quando),
+        grafico('Altura (cm)', dados.crescimento, 'altura', quando),
         grafico('IMC por idade (kg/m²)', comIMC(dados.crescimento), 'imc', quando, 'Para o IMC, registre peso e altura na mesma data.')];
     } else if (verPendencias) {
       partes = pendentes(dados.consultas).filter(function (r) { return combina(consultas, r, busca.value); })
@@ -836,7 +836,7 @@ async function telaSaude(tipo, naLixeira) {
     }
     if (tipo === 'crescimento' && !naLixeira && !busca.value) {
       var nasc = (dados.ficha[0] || {}).nascimento;
-      partes = [grafico('Peso (kg)', dados.crescimento, 'peso', nasc), grafico('Crescimento: altura (cm)', dados.crescimento, 'altura', nasc),
+      partes = [grafico('Peso (kg)', dados.crescimento, 'peso', nasc), grafico('Altura (cm)', dados.crescimento, 'altura', nasc),
         grafico('IMC por idade (kg/m²)', comIMC(dados.crescimento), 'imc', nasc, 'Para o IMC, registre peso e altura na mesma data.')].concat(partes);
     }
     lista.replaceChildren.apply(lista, partes);

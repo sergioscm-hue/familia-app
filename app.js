@@ -513,7 +513,7 @@ function campoFoto(card, item) {
   });
   if (item.temFoto) previa.append(quadroFoto(card, item));
   atualizar();
-  campo.partes = [previa, arquivo, escolher, retirar];
+  campo.partes = [previa, arquivo, risco(), el('div', { class: 'linha pontas' }, [escolher, retirar])]; // anexar à esquerda, excluir à direita
   return campo;
 }
 

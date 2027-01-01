@@ -287,7 +287,6 @@ function telaDocumentos(itens) {
       var texto = formatado(i.texto);
       if (/\b(CPF|RG)\b/i.test(i.nome)) texto.classList.add('numero-grande'); // como na Ficha de emergência
       return el('div', { class: 'bloco' }, [el('h2', {}, i.nome), texto,
-        /^https:\/\/(drive|docs)\.google\.com\//.test(i.link) && risco(), // aqui não há Editar no card: separa o texto do ícone
         /^https:\/\/(drive|docs)\.google\.com\//.test(i.link) &&
           iconizar(el('a', { class: 'botao principal', href: i.link, target: '_blank', rel: 'noopener noreferrer' }), 'Visualizar')]);
     }) : [el('p', {}, itens.length ? 'Nada encontrado.' : 'Nenhum documento.')]);

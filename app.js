@@ -994,9 +994,9 @@ async function telaSaude(tipo, naLixeira) {
       partes = [relatorio.desenhar(dados)];
     } else if (verRelatorios) {
       // o menu: um card por relatório, que abre em tela própria
-      partes = RELATORIOS.map(function (x) {
+      partes = [el('div', { class: 'grade-relatorios' }, RELATORIOS.map(function (x) {
         return el('article', { class: 'item relatorio' }, [el('h2', {}, x.nome), botao('Ver ' + x.nome, function () { telaSaude('rel:' + x.id); })]);
-      });
+      }))];
     } else if (verPendencias) {
       partes = pendentes(dados.consultas).reverse().filter(function (r) { return combina(consultas, r, busca.value); })
         .map(function (r) { return pendencia(consultas, r); });

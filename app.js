@@ -1005,10 +1005,14 @@ async function telaSaude(tipo, naLixeira) {
       partes = def ? achados(def) : [].concat.apply([], tipos.map(function (d) { return achados(d, true); }));
       if (!partes.length) partes = [el('p', {}, busca.value ? 'Nada encontrado.' : (naLixeira ? 'O histórico está vazio.' : 'Nenhum registro.'))];
     } else {
+      // nos cards, Internações e Crescimento trocam de lugar em relação à ordem do servidor
+      var ordem = tipos.slice(), i = ordem.findIndex(function (d) { return d.tipo === 'internacoes'; }),
+        j = ordem.findIndex(function (d) { return d.tipo === 'crescimento'; });
+      if (i >= 0 && j >= 0) { var troca = ordem[i]; ordem[i] = ordem[j]; ordem[j] = troca; }
       partes = [el('div', { class: 'grade sub' }, [
           botao('Ficha de emergência', function () { telaEmergencia(dados); }, 'emergencia'),
           botao('Unimed LF', function () {}, 'unimed')]), // ainda sem link
-        el('div', { class: 'grade sub' }, tipos.map(function (d) {
+        el('div', { class: 'grade sub' }, ordem.map(function (d) {
           var n = dados[d.tipo].length;
           return el('button', { type: 'button', onclick: function () { telaSaude(d.tipo); } },
             [el('span', {}, d.nome), el('small', {}, n + (n === 1 ? ' registro' : ' registros'))]);
@@ -1018,7 +1022,7 @@ async function telaSaude(tipo, naLixeira) {
         partes[partes.length - 1].append(el('button', { type: 'button', onclick: function () { telaSaude('pendencias'); } },
           [el('span', {}, 'Pendências'), el('small', {}, p + (p === 1 ? ' pendência' : ' pendências'))]));
         // Pendências ocupa o lugar do PIX, que passa a vir depois
-        var cards = partes[partes.length - 1], pix = cards.children[tipos.findIndex(function (d) { return d.tipo === 'pix'; })];
+        var cards = partes[partes.length - 1], pix = cards.children[ordem.findIndex(function (d) { return d.tipo === 'pix'; })];
         if (pix) cards.insertBefore(cards.lastChild, pix);
       }
       partes[partes.length - 1].append(el('button', { type: 'button', onclick: function () { telaSaude('relatorios'); } },

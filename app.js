@@ -746,7 +746,7 @@ function quadroEspecialidades(consultas) {
     }).concat(el('small', {}, 'Total: ' + sel.length)) : [el('p', {}, 'Nenhuma consulta registrada.')]);
   }
   desenhar();
-  return el('article', { class: 'item' }, [el('h2', {}, 'Especialidades'), periodo, corpo]);
+  return el('article', { class: 'item' }, [el('h2', {}, 'Especialidades mais utilizadas'), periodo, corpo]);
 }
 
 // ----- Gráficos (desenhados em SVG, sem bibliotecas externas) -----
@@ -957,7 +957,7 @@ var RELATORIOS = [
   { id: 'altura', nome: 'Altura (cm)', desenhar: function (d) { return grafico('Altura (cm)', d.crescimento, 'altura', (d.ficha[0] || {}).nascimento); } },
   { id: 'imc', nome: 'IMC por idade', desenhar: function (d) {
     return grafico('IMC por idade (kg/m²)', comIMC(d.crescimento), 'imc', (d.ficha[0] || {}).nascimento, 'Para o IMC, registre peso e altura na mesma data.'); } },
-  { id: 'especialidades', nome: 'Especialidades', desenhar: function (d) { return quadroEspecialidades(d.consultas); } },
+  { id: 'especialidades', nome: 'Especialidades', titulo: 'Especialidades mais utilizadas', desenhar: function (d) { return quadroEspecialidades(d.consultas); } },
   { id: 'notas', nome: 'Notas fiscais', desenhar: function (d) { return quadroNotas(d); } }
 ];
 
@@ -979,7 +979,7 @@ async function telaSaude(tipo, naLixeira) {
   var verPendencias = tipo === 'pendencias';
   var relatorio = /^rel:/.test(tipo || '') && RELATORIOS.filter(function (x) { return x.id === tipo.slice(4); })[0]; // um relatório aberto
   var verRelatorios = tipo === 'relatorios' || Boolean(relatorio);
-  var nome = relatorio ? relatorio.nome : verRelatorios ? 'Relatórios' : verPendencias ? 'Pendências' : def ? def.nome : 'Saúde';
+  var nome = relatorio ? relatorio.titulo || relatorio.nome : verRelatorios ? 'Relatórios' : verPendencias ? 'Pendências' : def ? def.nome : 'Saúde';
   var rotulo = 'Buscar em ' + nome;
   var lista = el('div', { class: 'lista' });
   var busca = el('input', { type: 'search', placeholder: rotulo, 'aria-label': rotulo, oninput: desenhar });

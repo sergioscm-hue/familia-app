@@ -110,7 +110,7 @@ fieldset.item{margin:0;min-width:0}
 /* 40px entre o cabeçalho e a agenda (10px do espaçamento padrão + 30px) */
 .item.agenda{margin-top:30px}
 /* + da agenda com metade do tamanho; a área de toque continua maior que o desenho */
-.acoes-agenda .so-icone{min-height:36px}.acoes-agenda .so-icone img{width:24px;height:24px}
+.acoes-agenda .so-icone{min-height:36px}.acoes-agenda .so-icone img{width:29px;height:29px}
 /* ícones do popup da agenda 25% menores */
 .janela .so-icone{min-width:44px;min-height:44px}.janela .so-icone img{width:36px;height:36px}
 /* quatro itens no cabeçalho da tela inicial cabem em telas estreitas */
@@ -165,3 +165,4 @@ h2.nome-grande{font-size:22px}
 .grade button.unimed{background:#fff;color:#00804d;border:1px solid #00995d;border-top-width:5px;border-radius:16px;min-height:78px;width:100%;font-weight:bold}
 /* agenda: inserir à esquerda, atualizar à direita, ícones do mesmo tamanho */
 .acoes-agenda{justify-content:space-between}.acoes-agenda>.so-icone:last-child{margin-left:auto}
+.item.agenda{padding-top:8px}

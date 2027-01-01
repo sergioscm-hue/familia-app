@@ -106,7 +106,7 @@ function telaInicio() {
     return el('button', { type: 'button', onclick: function () { abrir(c); } }, [icone(c), el('span', {}, NOMES[c])]);
   }));
   // a agenda só existe com o Code.gs que a informa no login
-  var area = sessao.agenda && el('section', { class: 'item agenda', 'aria-label': 'Agenda' }, [el('h2', {}, 'Agenda'), el('p', {}, 'Carregando…')]);
+  var area = sessao.agenda && el('section', { class: 'item agenda', 'aria-label': 'Agenda' }, el('p', {}, 'Carregando…'));
   mostrar([el('div', { class: 'linha topo' }, [el('img', { class: 'logo', src: 'icon-a-192.png', alt: '' }), el('h1', { class: 'cresce' }, titulo),
     botao('Configurações', telaConfig),
     botao('Sair', fecharApp)].filter(Boolean)), area, grade]);

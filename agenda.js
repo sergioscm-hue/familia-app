@@ -8,7 +8,7 @@ async function carregarAgenda(area) {
   var r = await api({ acao: 'listar', card: 'agenda' });
   if (!sessao || !area.isConnected) return;
   var admin = sessao.papel === 'admin';
-  area.replaceChildren.apply(area, [el('h2', {}, 'Agenda'),
+  area.replaceChildren.apply(area, [
     r ? linhaDoTempo(area, r.dados.eventos) : el('p', {}, 'Não foi possível carregar a agenda.'),
     admin && el('div', { class: 'linha acoes-agenda' }, [
       // o histórico saiu da tela a pedido; telaEventosExcluidos continua pronta para ser chamada de outro lugar

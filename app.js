@@ -322,7 +322,7 @@ function telaEditarDocumentos(itens) {
           removidos.push(bloco.item);
         }
         blocos.splice(blocos.indexOf(bloco), 1); bloco.tela.remove();
-      })]);
+      }, 'a-direita')]);
     blocos.push(bloco); area.append(bloco.tela);
     return nome;
   }
@@ -369,7 +369,7 @@ function telaEditarDocumentos(itens) {
     gravando = false; iconizar(salvar, 'Salvar tudo');
     if (ok) return telaCard('documentos');
     if (aviso.textContent.indexOf(MENSAGENS.card_bloqueado) === 0) pedido.hidden = false;
-  } }, [area, botao('+ Adicionar documento', function () { incluir({}).focus(); }), pedido]
+  } }, [area, botao('+ Adicionar documento', function () { incluir({}).focus(); }, 'a-esquerda'), pedido]
     .concat(rodapeForm(salvar, botao('Cancelar', function () { telaCard('documentos'); }))));
   mostrar([el('h1', {}, 'Editar documentos'), f]);
 }

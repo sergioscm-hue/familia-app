@@ -448,7 +448,11 @@ function formulario(card, titulo, campos, valores, montar, voltar) {
     campos.forEach(function (c) { if (c[2] === 'moeda') v[c[0]] = v[c[0]].replace('R$ ', '').replace(/,$/, ''); });
     if (await api(montar(v), true)) return voltar();
     if (aviso.textContent === MENSAGENS.card_bloqueado) pedido.hidden = false;
-  } }, partes.concat(pedido, iconizar(el('button', { class: 'principal' }), 'Salvar'), botao('Cancelar', voltar)));
+  } }, partes.concat(pedido, (function () {
+    var salvar = iconizar(el('button', { class: 'principal' }), 'Salvar'), fechar = botao('Cancelar', voltar);
+    // na agenda (a pedido): risco e os dois ícones na mesma linha, salvar à esquerda e fechar à direita
+    return card === 'agenda' ? [risco(), el('div', { class: 'linha pontas' }, [salvar, fechar])] : [salvar, fechar];
+  })()));
   mostrar([el('h1', {}, titulo), f]);
 }
 

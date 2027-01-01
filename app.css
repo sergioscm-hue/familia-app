@@ -146,3 +146,4 @@ a.so-icone.so-icone{align-self:flex-start;align-items:flex-start}
 /* sem sombra em nenhum card (a pedido): fica só a borda superior de destaque */
 .item,.item.agenda,.grade button,.grade:not(.sub) button,.evento,.janela{box-shadow:none}
 .hoje.borda span{transform:translateX(-2px)}
+.item .linha.pontas{padding:0}

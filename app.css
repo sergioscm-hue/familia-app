@@ -147,4 +147,4 @@ a.so-icone.so-icone{align-self:flex-start;align-items:flex-start}
 .item,.item.agenda,.grade button,.grade:not(.sub) button,.evento,.janela{box-shadow:none}
 .hoje.borda span{transform:translateX(-2px)}
 .item .linha.pontas{padding:0}
-.valor-grande .texto{font-size:18px}
+.valor-grande .texto{font-size:22px;font-weight:bold}

@@ -46,7 +46,8 @@ function linhaDoTempo(area, eventos) {
       var antes = x, depois = x + largura;
       doMes.forEach(function (e, i) { if (e.data < hoje) antes = centros[i]; else depois = Math.min(depois, centros[i]); });
       if (!doMes.length) antes = depois = x + largura * Number(hoje.slice(8)) / 31;
-      trilho.append(posto('div', 'hoje', { left: (antes + depois) / 2 }, el('span', {}, 'Hoje')));
+      var meio = (antes + depois) / 2; // junto da borda, a etiqueta abre para a direita para não ser cortada
+      trilho.append(posto('div', meio < 36 ? 'hoje borda' : 'hoje', { left: meio }, el('span', {}, 'Hoje')));
     }
     doMes.forEach(function (e, i) {
       var lado = i % 2 ? ' baixo' : ' cima', passado = (e.data < hoje ? ' passado' : '') + cor(e);

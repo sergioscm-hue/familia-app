@@ -12,9 +12,20 @@ async function carregarAgenda(area) {
     r ? linhaDoTempo(area, r.dados.eventos) : el('p', {}, 'Não foi possível carregar a agenda.'),
     admin && el('div', { class: 'linha acoes-agenda' }, [
       // o histórico saiu da tela a pedido; telaEventosExcluidos continua pronta para ser chamada de outro lugar
-      botao('+ Cadastrar evento', function () { editarEvento({}); }, 'principal')])].filter(Boolean));
+      botao('+ Cadastrar evento', function () { editarEvento({}); }, 'principal'), atualizar(area)]),
+    !admin && el('div', { class: 'linha acoes-agenda' }, [atualizar(area)])].filter(Boolean));
   var rolo = area.querySelector('.rolo'), hoje = area.querySelector('.hoje');
   if (rolo && hoje) rolo.scrollLeft = Math.max(0, parseFloat(hoje.style.left) - 40); // abre em "Hoje"
+}
+
+/** Busca de novo só os eventos; o resto da tela inicial fica como está. */
+function atualizar(area) {
+  var b = botao('Atualizar agenda', async function () {
+    b.disabled = true;
+    await carregarAgenda(area);
+    b.disabled = false;
+  });
+  return b;
 }
 
 /** Classe que define a cor do evento. */

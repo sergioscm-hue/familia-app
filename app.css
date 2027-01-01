@@ -163,3 +163,5 @@ h2.nome-grande{font-size:22px}
 .grade button.emergencia{background:#fff;color:#e60000;border:1px solid #e60000;border-top-width:5px;border-radius:16px;min-height:78px;width:100%}
 /* Unimed LF: par do card de emergência, em verde */
 .grade button.unimed{background:#fff;color:#00804d;border:1px solid #00995d;border-top-width:5px;border-radius:16px;min-height:78px;width:100%;font-weight:bold}
+/* agenda: inserir à esquerda, atualizar à direita, ícones do mesmo tamanho */
+.acoes-agenda{justify-content:space-between}.acoes-agenda>.so-icone:last-child{margin-left:auto}

@@ -47,6 +47,7 @@ async function api(dados, semTroca) {
   // quem cadastra não precisa ser avisado no próprio aparelho
   if (dados.acao === 'salvar') { if (salvando) return null; salvando = true; dados = Object.assign({ aparelho: tokenAviso() }, dados); }
   avisar(''); contato = Date.now();
+  if (dados.card === 'saude' && dados.acao !== 'listar' && dados.acao !== 'lixeira') memoSaude = null; // algo mudou
   var r;
   try {
     var resp = await fetch(window.API_URL, { method: 'POST', body: JSON.stringify(Object.assign({ token: sessao && sessao.token }, dados)) });
@@ -66,7 +67,10 @@ function campo(rotulo, id, attrs) {
   return [el('label', { for: id }, rotulo), el('input', Object.assign({ id: id }, attrs))];
 }
 
+// dados da Saúde guardados só na memória, e só enquanto se está dentro do card
+var memoSaude = null;
 function telaEntrada() {
+  memoSaude = null;
   cardAberto = null; document.title = 'ARTHUR';
   var f = el('form', { onsubmit: async function (ev) {
     ev.preventDefault();
@@ -93,6 +97,7 @@ function icone(card) {
 }
 
 function telaInicio() {
+  memoSaude = null;
   if (cardAberto && sessao.protegidos.indexOf(cardAberto) >= 0) api({ acao: 'bloquear', card: cardAberto });
   // o nome exibido dispensa o prefixo "APP" que vem do servidor
   var titulo = sessao.titulo.replace(/^APP\s+/i, '');
@@ -903,8 +908,13 @@ function telaEmergencia(dados) {
 
 /** Sem tipo: ficha fixa, subcards e busca em tudo. Com tipo: lista daquele assunto. */
 async function telaSaude(tipo, naLixeira) {
-  var resp = await api({ acao: naLixeira ? 'lixeira' : 'listar', card: 'saude' });
-  if (!resp) return;
+  // navegando entre as subseções, reaproveita por até 1 minuto a última lista, sem ir ao servidor
+  var resp = !naLixeira && memoSaude && memoSaude.token === sessao.token && Date.now() - memoSaude.quando < 60000 && memoSaude.resp;
+  if (!resp) {
+    resp = await api({ acao: naLixeira ? 'lixeira' : 'listar', card: 'saude' });
+    if (!resp) return;
+    if (!naLixeira) memoSaude = { token: sessao.token, quando: Date.now(), resp: resp };
+  }
   var admin = sessao.papel === 'admin', dados = resp.dados;
   var tipos = sessao.saude.filter(function (d) { return d.tipo !== 'ficha'; });
   var def = tipos.filter(function (d) { return d.tipo === tipo; })[0];

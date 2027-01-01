@@ -1017,6 +1017,9 @@ async function telaSaude(tipo, naLixeira) {
         var p = pendentes(dados.consultas).length;
         partes[partes.length - 1].append(el('button', { type: 'button', onclick: function () { telaSaude('pendencias'); } },
           [el('span', {}, 'Pendências'), el('small', {}, p + (p === 1 ? ' pendência' : ' pendências'))]));
+        // Pendências ocupa o lugar do PIX, que passa a vir depois
+        var cards = partes[partes.length - 1], pix = cards.children[tipos.findIndex(function (d) { return d.tipo === 'pix'; })];
+        if (pix) cards.insertBefore(cards.lastChild, pix);
       }
       partes[partes.length - 1].append(el('button', { type: 'button', onclick: function () { telaSaude('relatorios'); } },
         [el('span', {}, 'Relatórios'), el('small', {}, 'Listas e gráficos')]));

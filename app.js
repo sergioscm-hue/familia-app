@@ -717,16 +717,15 @@ function porEspecialidade(consultas) {
 }
 
 function quadroNotas(dados) {
-  var notas = dados.consultas.map(function (r) { return { tipo: 'Consulta', quem: r.profissional, r: r }; })
-    .concat(dados.exames.map(function (r) { return { tipo: 'Exame', quem: r.pedido_por || r.clinica, r: r }; }))
-    .filter(function (n) { return /^https:\/\/(drive|docs)\.google\.com\//.test(n.r.link_nota || ''); })
-    .sort(function (a, b) { return b.r.data.localeCompare(a.r.data); });
-  return el('article', { class: 'item' }, [el('h2', {}, 'Notas fiscais')].concat(notas.length ? notas.map(function (n) {
-    return el('div', { class: 'linha nota' }, [el('div', { class: 'cresce' }, [el('p', { class: 'texto forte' }, n.quem || 'Profissional não informado'),
-      el('small', {}, n.tipo + ' · ' + dataBR(n.r.data)),
-      el('p', { class: 'texto' }, n.r.valor ? moedaBR(n.r.valor) : 'Valor não informado')]),
-      iconizar(el('a', { class: 'botao', href: n.r.link_nota, target: '_blank', rel: 'noopener noreferrer' }), 'Visualizar nota fiscal de ' + dataBR(n.r.data))]);
-  }) : el('p', {}, 'Nenhuma nota fiscal cadastrada.')));
+  var notas = dados.consultas.map(function (r) { return { tipo: 'Consulta', quem: r.profissional, data: r.data, r: r }; })
+    .concat(dados.exames.map(function (r) { return { tipo: 'Exame', quem: r.pedido_por || r.clinica, data: r.data, r: r }; }))
+    .filter(function (n) { return /^https:\/\/(drive|docs)\.google\.com\//.test(n.r.link_nota || ''); });
+  return cartaoRelatorio('Notas fiscais', notas, [], function (n) {
+    var quem = n.quem || 'Profissional não informado', valor = n.r.valor ? moedaBR(n.r.valor) : 'Valor não informado';
+    return { busca: [quem, n.tipo, valor], tela: el('div', { class: 'linha nota' }, [el('div', { class: 'cresce' }, [el('p', { class: 'texto forte' }, quem),
+      el('small', {}, n.tipo + ' · ' + dataBR(n.data)), el('p', { class: 'texto' }, valor)]),
+      iconizar(el('a', { class: 'botao', href: n.r.link_nota, target: '_blank', rel: 'noopener noreferrer' }), 'Visualizar nota fiscal de ' + dataBR(n.data))]) };
+  }, 'Nenhuma nota fiscal cadastrada.');
 }
 
 function quadroEspecialidades(consultas) {
@@ -909,18 +908,50 @@ function telaEmergencia(dados) {
 }
 
 // ----- Relatórios -----
-/** Lista do mais recente para o mais antigo; sem data, no fim. Cada linha: data e o campo pedido. */
-function listaDesdeOInicio(titulo, itens, campo, extra) {
-  var ordem = (itens || []).slice().sort(function (a, b) { return (b.data || '').localeCompare(a.data || ''); });
-  return el('article', { class: 'item' }, [el('h2', {}, titulo + ' (' + ordem.length + ')')].concat(ordem.length ? ordem.map(function (r) {
-    return el('div', { class: 'nota' }, [el('small', {}, r.data ? dataBR(r.data) : 'Sem data'), el('p', { class: 'texto forte' }, r[campo] || 'Não informado'), extra && el('p', { class: 'texto' }, r[extra] || 'Especialidade não informada')].filter(Boolean));
-  }) : el('p', {}, 'Nenhum registro.')));
+/**
+ * Card de relatório: busca em primeiro lugar, filtros logo abaixo e a lista, do mais recente para o mais antigo.
+ * filtros: [{ nome, todos, valor(item) }]; linha(item) devolve { tela, busca: [textos] }.
+ */
+function cartaoRelatorio(titulo, itens, filtros, linha, vazio) {
+  var ordem = itens.slice().sort(function (a, b) { return (b.data || '').localeCompare(a.data || ''); });
+  var busca = el('input', { type: 'search', placeholder: 'Buscar', 'aria-label': 'Buscar em ' + titulo, oninput: desenhar });
+  var selecoes = filtros.map(function (f) {
+    var opcoes = [];
+    ordem.forEach(function (i) { var v = f.valor(i); if (v && opcoes.indexOf(v) < 0) opcoes.push(v); });
+    if (f.nome !== 'Ano') opcoes.sort(function (a, b) { return a.localeCompare(b, 'pt-BR'); });
+    return el('select', { 'aria-label': 'Filtrar por ' + f.nome.toLowerCase(), onchange: desenhar },
+      [el('option', { value: '' }, f.todos)].concat(opcoes.map(function (o) { return el('option', { value: o }, o); })));
+  });
+  var cabeca = el('h2', {}, titulo), lista = el('div', { class: 'lista' });
+  function desenhar() {
+    var q = semAcento(busca.value);
+    var achados = ordem.filter(function (i) {
+      return filtros.every(function (f, n) { return !selecoes[n].value || f.valor(i) === selecoes[n].value; });
+    }).map(function (i) { var l = linha(i); return { tela: l.tela, texto: semAcento([i.data ? dataBR(i.data) : ''].concat(l.busca).join(' ')) }; })
+      .filter(function (l) { return l.texto.indexOf(q) >= 0; });
+    cabeca.textContent = titulo + ' (' + achados.length + ')';
+    lista.replaceChildren.apply(lista, achados.length ? achados.map(function (l) { return l.tela; })
+      : [el('p', {}, ordem.length ? 'Nada encontrado.' : vazio || 'Nenhum registro.')]);
+  }
+  desenhar();
+  return el('article', { class: 'item' }, [busca].concat(selecoes, cabeca, lista));
+}
+var FILTRO_ANO = { nome: 'Ano', todos: 'Todos os anos', valor: function (r) { return (r.data || '').slice(0, 4); } };
+
+/** Lista simples: data e o campo pedido (e, se houver, um segundo). */
+function listaDesdeOInicio(titulo, itens, campo, filtros, extra) {
+  return cartaoRelatorio(titulo, itens || [], filtros, function (r) {
+    return { busca: [r[campo], extra && r[extra], r.nome, r.exame], tela: el('div', { class: 'nota' }, [el('small', {}, r.data ? dataBR(r.data) : 'Sem data'),
+      el('p', { class: 'texto forte' }, r[campo] || 'Não informado'), extra && el('p', { class: 'texto' }, r[extra] || 'Especialidade não informada')].filter(Boolean)) };
+  });
 }
 var RELATORIOS = [
-  { id: 'consultas', nome: 'Consultas', desenhar: function (d) { return listaDesdeOInicio('Data, profissional e especialidade', d.consultas, 'profissional', 'especialidade'); } },
-  { id: 'exames', nome: 'Exames', desenhar: function (d) { return listaDesdeOInicio('Data e clínica ou laboratório', d.exames, 'clinica'); } },
-  { id: 'vacinas', nome: 'Vacinas', desenhar: function (d) { return listaDesdeOInicio('Data e vacina', d.vacinas, 'vacina'); } },
-  { id: 'internacoes', nome: 'Internações', desenhar: function (d) { return listaDesdeOInicio('Data e local', d.internacoes, 'local'); } },
+  { id: 'consultas', nome: 'Consultas', desenhar: function (d) { return listaDesdeOInicio('Data, profissional e especialidade', d.consultas, 'profissional', [FILTRO_ANO,
+    { nome: 'Especialidade', todos: 'Todas as especialidades', valor: function (r) { return r.especialidade; } }], 'especialidade'); } },
+  { id: 'exames', nome: 'Exames', desenhar: function (d) { return listaDesdeOInicio('Data e clínica ou laboratório', d.exames, 'clinica', [FILTRO_ANO,
+    { nome: 'Tipo', todos: 'Todos os tipos', valor: function (r) { return r.exame; } }]); } },
+  { id: 'vacinas', nome: 'Vacinas', desenhar: function (d) { return listaDesdeOInicio('Data e vacina', d.vacinas, 'vacina', []); } },
+  { id: 'internacoes', nome: 'Internações', desenhar: function (d) { return listaDesdeOInicio('Data e local', d.internacoes, 'local', []); } },
   { id: 'peso', nome: 'Peso (kg)', desenhar: function (d) { return grafico('Peso (kg)', d.crescimento, 'peso', (d.ficha[0] || {}).nascimento); } },
   { id: 'altura', nome: 'Altura (cm)', desenhar: function (d) { return grafico('Altura (cm)', d.crescimento, 'altura', (d.ficha[0] || {}).nascimento); } },
   { id: 'imc', nome: 'IMC por idade', desenhar: function (d) {

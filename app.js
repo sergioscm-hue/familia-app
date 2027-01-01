@@ -1030,7 +1030,8 @@ async function telaSaude(tipo, naLixeira) {
   mostrar([el('div', { class: 'linha' }, [botao('←', function () {
     if (naLixeira) telaSaude(tipo); else if (relatorio) telaSaude('relatorios'); else if (def || verPendencias || verRelatorios) telaSaude(); else telaInicio();
   }), !tipo && iconeSecao('saude'), el('h1', { class: 'cresce' }, titulo)].filter(Boolean)), !verRelatorios && busca,
-  admin && !naLixeira && !verPendencias && !verRelatorios && rodapeLista(def && botao('+ Novo registro', function () { editarSaude(def, {}); }, 'principal'),
+  // na tela inicial da Saúde não há ícones; o histórico geral segue disponível em telaSaude(null, true)
+  def && admin && !naLixeira && rodapeLista(botao('+ Novo registro', function () { editarSaude(def, {}); }, 'principal'),
     botao('Histórico', function () { telaSaude(tipo, true); })),
   tipo === 'vacinas' && !naLixeira && botao('Calendário de vacinação (Criança)', telaCalendario, 'principal'), lista]);
 }

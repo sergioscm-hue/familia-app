@@ -876,6 +876,14 @@ function telaEmergencia(dados) {
     return el('article', { class: 'item rotulos-azuis' }, [el('h2', {}, titulo)].concat(itens.length
       ? itens.map(function (r) { return el('div', { class: 'bloco' }, desenhar(r)); }) : el('p', {}, vazio), rodape || []));
   }
+  /** Detalhes do registro com o valor em destaque (22px, negrito) nos campos escolhidos pelo rótulo. */
+  function ampliar(tipo, r, escolher) {
+    return detalhes(def(tipo), r).map(function (p) {
+      var rotulo = p.querySelector && p.querySelector('small');
+      if (rotulo && escolher(rotulo.textContent)) p.classList.add('valor-grande');
+      return p;
+    });
+  }
   // depois de salvar ou cancelar, volta para a emergência com os dados atualizados
   async function voltarAqui() {
     var r = await api({ acao: 'listar', card: 'saude' });
@@ -886,19 +894,11 @@ function telaEmergencia(dados) {
     return (!m.inicio || m.inicio <= hoje) && (!m.fim || m.fim >= hoje);
   });
   mostrar([el('div', { class: 'linha' }, [botao('←', function () { telaSaude(); }), el('h1', { class: 'cresce' }, 'Emergência')]),
-    secao('Dados principais', dados.ficha, function (r) {
-      // valores maiores da data de nascimento até o Exoma; Observações fica no tamanho normal
-      return detalhes(def('ficha'), r).map(function (p) {
-        var rotulo = p.querySelector && p.querySelector('small');
-        if (rotulo && rotulo.textContent !== 'Observações') p.classList.add('valor-grande');
-        return p;
-      });
-    }, 'Ficha fixa ainda não preenchida.', editar && [risco(), editar]),
-    secao('Alergias', ordenar(def('alergias'), dados.alergias), function (r) { return detalhes(def('alergias'), r); }, 'Nenhuma alergia registrada.'),
-    secao('Medicamentos em uso', ordenar(def('medicamentos'), emUso), function (r) { return detalhes(def('medicamentos'), r); }, 'Nenhum medicamento em uso registrado.'),
-    secao('Contatos médicos', ordenar(def('contatos'), dados.contatos), function (r) {
-      return detalhes(def('contatos'), r);
-    }, 'Nenhum contato registrado.')]);
+    // valores maiores da data de nascimento até o Exoma; Observações fica no tamanho normal
+    secao('Dados principais', dados.ficha, function (r) { return ampliar('ficha', r, function (rotulo) { return rotulo !== 'Observações'; }); }, 'Ficha fixa ainda não preenchida.', editar && [risco(), editar]),
+    secao('Alergias', ordenar(def('alergias'), dados.alergias), function (r) { return ampliar('alergias', r, function (x) { return x === 'Agente'; }); }, 'Nenhuma alergia registrada.'),
+    secao('Medicamentos em uso', ordenar(def('medicamentos'), emUso), function (r) { return ampliar('medicamentos', r, function (x) { return x === 'Nome'; }); }, 'Nenhum medicamento em uso registrado.'),
+    secao('Contatos médicos', ordenar(def('contatos'), dados.contatos), function (r) { return ampliar('contatos', r, function (x) { return x === 'Nome'; }); }, 'Nenhum contato registrado.')]);
 }
 
 /** Sem tipo: ficha fixa, subcards e busca em tudo. Com tipo: lista daquele assunto. */

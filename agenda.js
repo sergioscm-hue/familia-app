@@ -18,7 +18,7 @@ async function carregarAgenda(area) {
 }
 
 /** Classe que define a cor do evento. */
-function cor(e) { return ' ' + ({ 'EVENTO MÉDICO': 'medico', 'EVENTO SOCIAL': 'social' }[e.tipo] || 'escolar'); }
+function cor(e) { return ' ' + ({ 'EVENTO MÉDICO': 'medico', 'EVENTO SOCIAL': 'social', 'EVENTO CULTURAL': 'cultural' }[e.tipo] || 'escolar'); }
 
 /** Cria um elemento posicionado. A política de segurança do app só aceita estilo aplicado por código. */
 function posto(tag, classe, estilo, filhos) {

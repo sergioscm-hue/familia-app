@@ -718,9 +718,10 @@ function porEspecialidade(consultas) {
 
 function quadroNotas(dados) {
   var notas = dados.consultas.map(function (r) { return { tipo: 'Consulta', quem: r.profissional, data: r.data, r: r }; })
-    .concat(dados.exames.map(function (r) { return { tipo: 'Exame', quem: r.pedido_por || r.clinica, data: r.data, r: r }; }))
+    .concat(dados.exames.map(function (r) { return { tipo: 'Exame', quem: r.clinica || r.pedido_por, data: r.data, r: r }; })) // a nota é de quem fez o exame
     .filter(function (n) { return /^https:\/\/(drive|docs)\.google\.com\//.test(n.r.link_nota || ''); });
-  return cartaoRelatorio('Notas fiscais', notas, [], function (n) {
+  var porQuem = { nome: 'Profissional, clínica ou laboratório', todos: 'Todos os profissionais e clínicas', valor: function (n) { return n.quem || ''; } };
+  return cartaoRelatorio('Notas fiscais', notas, [porQuem], function (n) {
     var quem = n.quem || 'Profissional não informado', valor = n.r.valor ? moedaBR(n.r.valor) : 'Valor não informado';
     return { busca: [quem, n.tipo, valor], tela: el('div', { class: 'linha nota' }, [el('div', { class: 'cresce' }, [el('p', { class: 'texto forte' }, quem),
       el('small', {}, n.tipo + ' · ' + dataBR(n.data)), el('p', { class: 'texto' }, valor)]),

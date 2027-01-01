@@ -641,7 +641,7 @@ function detalhes(def, r) {
       return el('div', { class: 'bloco' }, [el('div', {}, [el('small', {}, c[1]), el('p', { class: 'texto' }, r.telefone)]),
         numero ? botaoZap(numero) : el('small', {}, 'Para contatar pelo WhatsApp, inclua o DDD.')]);
     }
-    return el('div', {}, [el('small', { class: c[0] === 'vacina' ? 'destaque' : '' }, c[1]), el('p', { class: /^(nome|profissional|vacina|agente|pedido_por|prescritor)$/.test(c[0]) ? (def.tipo === 'pix' || def.tipo === 'medicamentos' && c[0] === 'nome' || c[0] === 'vacina' || c[0] === 'agente' ? 'texto forte numero-grande' : 'texto forte') : 'texto' }, c[2] === 'data' ? dataBR(r[c[0]]) : c[2] === 'numero' ? r[c[0]].replace('.', ',') : c[2] === 'moeda' ? moedaBR(r[c[0]]) : r[c[0]])]);
+    return el('div', {}, [el('small', { class: c[0] === 'vacina' ? 'destaque' : '' }, c[1]), el('p', { class: /^(nome|profissional|vacina|agente|pedido_por|prescritor)$/.test(c[0]) ? (def.tipo === 'pix' || (def.tipo === 'medicamentos' || def.tipo === 'contatos') && c[0] === 'nome' || c[0] === 'vacina' || c[0] === 'agente' ? 'texto forte numero-grande' : 'texto forte') : 'texto' }, c[2] === 'data' ? dataBR(r[c[0]]) : c[2] === 'numero' ? r[c[0]].replace('.', ',') : c[2] === 'moeda' ? moedaBR(r[c[0]]) : r[c[0]])]);
   }).filter(Boolean);
   // na ficha, uma linha separa um item do outro; o link fica junto do item a que pertence
   if (def.tipo === 'ficha') partes.forEach(function (p, i) { if (i && p.tagName !== 'A') p.classList.add('separado'); });

@@ -909,9 +909,9 @@ function telaEmergencia(dados) {
 }
 
 // ----- Relatórios -----
-/** Lista do mais antigo para o mais novo; sem data, no fim. Cada linha: data e o campo pedido. */
+/** Lista do mais recente para o mais antigo; sem data, no fim. Cada linha: data e o campo pedido. */
 function listaDesdeOInicio(titulo, itens, campo) {
-  var ordem = (itens || []).slice().sort(function (a, b) { return (a.data || '9999').localeCompare(b.data || '9999'); });
+  var ordem = (itens || []).slice().sort(function (a, b) { return (b.data || '').localeCompare(a.data || ''); });
   return el('article', { class: 'item' }, [el('h2', {}, titulo + ' (' + ordem.length + ')')].concat(ordem.length ? ordem.map(function (r) {
     return el('div', { class: 'nota' }, [el('small', {}, r.data ? dataBR(r.data) : 'Sem data'), el('p', { class: 'texto forte' }, r[campo] || 'Não informado')]);
   }) : el('p', {}, 'Nenhum registro.')));

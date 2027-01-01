@@ -246,7 +246,7 @@ async function telaCard(card, naLixeira) {
   var lista = el('div', { class: 'lista' }), busca = el('input', { type: 'search', placeholder: 'Buscar em ' + NOMES[card], 'aria-label': 'Buscar em ' + NOMES[card], oninput: desenhar });
   function desenhar() {
     var q = semAcento(busca.value);
-    var itens = r.itens.filter(function (i) { return semAcento(i.nome + ' ' + (i.loja || '') + ' ' + (i.telefone || '') + ' ' + i.texto.replace(/\*\*/g, '')).indexOf(q) >= 0; });
+    var itens = r.itens.slice().reverse().filter(function (i) {  return semAcento(i.nome + ' ' + (i.loja || '') + ' ' + (i.telefone || '') + ' ' + i.texto.replace(/\*\*/g, '')).indexOf(q) >= 0; });
     lista.replaceChildren.apply(lista, itens.length ? itens.map(function (i) {
       var presente = sessao.presentes && card === sessao.fotos, amigo = sessao.amigos && card === 'contatos';
       // cadastros antigos tinham o telefone dentro do texto
@@ -270,9 +270,9 @@ async function telaCard(card, naLixeira) {
   }
   desenhar();
   mostrar([el('div', { class: 'linha' }, [botao('←', function () { if (naLixeira) telaCard(card); else telaInicio(); }),
-    iconeSecao(card), el('h1', { class: 'cresce' }, NOMES[card] + (naLixeira ? ' (histórico)' : ''))]), busca, lista,
+    iconeSecao(card), el('h1', { class: 'cresce' }, NOMES[card] + (naLixeira ? ' (histórico)' : ''))]), busca,
     admin && !naLixeira && rodapeLista(botao('+ Novo registro', function () { telaEditar(card, {}); }, 'principal'),
-      botao('Histórico', function () { telaCard(card, true); }))]);
+      botao('Histórico', function () { telaCard(card, true); })), lista]);
 }
 
 // ----- Documentos: um só card com todos, e uma só tela para editá-los -----
@@ -282,7 +282,7 @@ function telaDocumentos(itens) {
   var busca = el('input', { type: 'search', placeholder: 'Buscar em Documentos', 'aria-label': 'Buscar em Documentos', oninput: desenhar });
   function desenhar() {
     var q = semAcento(busca.value);
-    var achados = itens.filter(function (i) { return semAcento(i.nome + ' ' + i.texto.replace(/\*\*/g, '')).indexOf(q) >= 0; });
+    var achados = itens.slice().reverse().filter(function (i) { return semAcento(i.nome + ' ' + i.texto.replace(/\*\*/g, '')).indexOf(q) >= 0; });
     lista.replaceChildren.apply(lista, achados.length ? achados.map(function (i) {
       var texto = formatado(i.texto);
       if (/\b(CPF|RG)\b/i.test(i.nome)) texto.classList.add('numero-grande'); // como na Ficha de emergência
@@ -292,9 +292,9 @@ function telaDocumentos(itens) {
     }) : [el('p', {}, itens.length ? 'Nada encontrado.' : 'Nenhum documento.')]);
   }
   desenhar();
-  mostrar([el('div', { class: 'linha' }, [botao('←', telaInicio), iconeSecao('documentos'), el('h1', { class: 'cresce' }, 'Documentos')]), busca, lista,
+  mostrar([el('div', { class: 'linha' }, [botao('←', telaInicio), iconeSecao('documentos'), el('h1', { class: 'cresce' }, 'Documentos')]), busca,
     admin && rodapeLista(botao('Editar documentos', function () { telaEditarDocumentos(itens); }, 'principal'),
-      botao('Histórico', function () { telaCard('documentos', true); }))]);
+      botao('Histórico', function () { telaCard('documentos', true); })), lista]);
 }
 
 function telaEditarDocumentos(itens) {
@@ -323,10 +323,10 @@ function telaEditarDocumentos(itens) {
         }
         blocos.splice(blocos.indexOf(bloco), 1); bloco.tela.remove();
       }, 'a-direita')]);
-    blocos.push(bloco); area.append(bloco.tela);
+    blocos.push(bloco); if (item.id) area.append(bloco.tela); else area.prepend(bloco.tela);
     return nome;
   }
-  itens.forEach(incluir);
+  itens.slice().reverse().forEach(incluir);
   if (!itens.length) incluir({});
 
   var senha = el('input', { id: 'sc', type: 'password', autocomplete: 'off' });
@@ -369,7 +369,7 @@ function telaEditarDocumentos(itens) {
     gravando = false; iconizar(salvar, 'Salvar tudo');
     if (ok) return telaCard('documentos');
     if (aviso.textContent.indexOf(MENSAGENS.card_bloqueado) === 0) pedido.hidden = false;
-  } }, [area, botao('+ Adicionar documento', function () { incluir({}).focus(); }, 'a-esquerda'), pedido]
+  } }, [botao('+ Adicionar documento', function () { incluir({}).focus(); }, 'a-esquerda'), area, pedido]
     .concat(rodapeForm(salvar, botao('Cancelar', function () { telaCard('documentos'); }))));
   mostrar([el('h1', {}, 'Editar documentos'), f]);
 }
@@ -953,7 +953,7 @@ async function telaSaude(tipo, naLixeira) {
   var busca = el('input', { type: 'search', placeholder: rotulo, 'aria-label': rotulo, oninput: desenhar });
 
   function achados(d, comTipo) {
-    return ordenar(d, dados[d.tipo]).filter(function (r) { return combina(d, r, busca.value); })
+    return dados[d.tipo].slice().reverse().filter(function (r) { return combina(d, r, busca.value); })
       .map(function (r) { return registro(d, r, naLixeira, comTipo); });
   }
   function desenhar() {
@@ -966,7 +966,7 @@ async function telaSaude(tipo, naLixeira) {
         return el('article', { class: 'item relatorio' }, [el('h2', {}, x.nome), botao('Ver ' + x.nome, function () { telaSaude('rel:' + x.id); })]);
       });
     } else if (verPendencias) {
-      partes = pendentes(dados.consultas).filter(function (r) { return combina(consultas, r, busca.value); })
+      partes = pendentes(dados.consultas).reverse().filter(function (r) { return combina(consultas, r, busca.value); })
         .map(function (r) { return pendencia(consultas, r); });
       if (!partes.length) partes = [el('p', {}, busca.value ? 'Nada encontrado.' : 'Nenhuma pendência.')];
     } else if (def || naLixeira || busca.value) {
@@ -999,9 +999,9 @@ async function telaSaude(tipo, naLixeira) {
   mostrar([el('div', { class: 'linha' }, [botao('←', function () {
     if (naLixeira) telaSaude(tipo); else if (relatorio) telaSaude('relatorios'); else if (def || verPendencias || verRelatorios) telaSaude(); else telaInicio();
   }), !tipo && iconeSecao('saude'), el('h1', { class: 'cresce' }, titulo)].filter(Boolean)), !verRelatorios && busca,
-  tipo === 'vacinas' && !naLixeira && botao('Calendário de vacinação (Criança)', telaCalendario, 'principal'), lista,
   admin && !naLixeira && !verPendencias && !verRelatorios && rodapeLista(def && botao('+ Novo registro', function () { editarSaude(def, {}); }, 'principal'),
-    botao('Histórico', function () { telaSaude(tipo, true); }))]);
+    botao('Histórico', function () { telaSaude(tipo, true); })),
+  tipo === 'vacinas' && !naLixeira && botao('Calendário de vacinação (Criança)', telaCalendario, 'principal'), lista]);
 }
 
 // Fora do app: card protegido é fechado

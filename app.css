@@ -157,3 +157,4 @@ h2.nome-preto{color:#1c1c1c;font-size:22px;font-weight:bold}
 h2.nome-grande{font-size:22px}
 /* Editar documentos: lixeira à direita, adicionar à esquerda (na mesma margem de salvar) */
 .so-icone.so-icone.a-direita{align-self:flex-end;align-items:flex-end}.so-icone.so-icone.a-esquerda{align-self:flex-start;align-items:flex-start;margin-left:17px}
+.item.relatorio>.so-icone.so-icone{align-self:flex-start;align-items:flex-start}

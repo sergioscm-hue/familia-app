@@ -908,6 +908,27 @@ function telaEmergencia(dados) {
     secao('Contatos médicos', ordenar(def('contatos'), dados.contatos), function (r) { return ampliar('contatos', r, function (x) { return x === 'Nome'; }); }, 'Nenhum contato registrado.')]);
 }
 
+// ----- Relatórios -----
+/** Lista do mais antigo para o mais novo; sem data, no fim. Cada linha: data e o campo pedido. */
+function listaDesdeOInicio(titulo, itens, campo) {
+  var ordem = (itens || []).slice().sort(function (a, b) { return (a.data || '9999').localeCompare(b.data || '9999'); });
+  return el('article', { class: 'item' }, [el('h2', {}, titulo + ' (' + ordem.length + ')')].concat(ordem.length ? ordem.map(function (r) {
+    return el('div', { class: 'nota' }, [el('small', {}, r.data ? dataBR(r.data) : 'Sem data'), el('p', { class: 'texto forte' }, r[campo] || 'Não informado')]);
+  }) : el('p', {}, 'Nenhum registro.')));
+}
+var RELATORIOS = [
+  { id: 'consultas', nome: 'Consultas', desenhar: function (d) { return listaDesdeOInicio('Data e profissional', d.consultas, 'profissional'); } },
+  { id: 'exames', nome: 'Exames', desenhar: function (d) { return listaDesdeOInicio('Data e clínica ou laboratório', d.exames, 'clinica'); } },
+  { id: 'vacinas', nome: 'Vacinas', desenhar: function (d) { return listaDesdeOInicio('Data e vacina', d.vacinas, 'vacina'); } },
+  { id: 'internacoes', nome: 'Internações', desenhar: function (d) { return listaDesdeOInicio('Data e local', d.internacoes, 'local'); } },
+  { id: 'especialidades', nome: 'Especialidades mais utilizadas', desenhar: function (d) { return quadroEspecialidades(d.consultas); } },
+  { id: 'notas', nome: 'Notas fiscais', desenhar: function (d) { return quadroNotas(d); } },
+  { id: 'peso', nome: 'Peso (kg)', desenhar: function (d) { return grafico('Peso (kg)', d.crescimento, 'peso', (d.ficha[0] || {}).nascimento); } },
+  { id: 'altura', nome: 'Altura (cm)', desenhar: function (d) { return grafico('Altura (cm)', d.crescimento, 'altura', (d.ficha[0] || {}).nascimento); } },
+  { id: 'imc', nome: 'IMC por idade', desenhar: function (d) {
+    return grafico('IMC por idade (kg/m²)', comIMC(d.crescimento), 'imc', (d.ficha[0] || {}).nascimento, 'Para o IMC, registre peso e altura na mesma data.'); } }
+];
+
 /** Sem tipo: ficha fixa, subcards e busca em tudo. Com tipo: lista daquele assunto. */
 async function telaSaude(tipo, naLixeira) {
   // navegando entre as subseções, reaproveita por até 1 minuto a última lista, sem ir ao servidor
@@ -924,8 +945,9 @@ async function telaSaude(tipo, naLixeira) {
   // só existe com o Code.gs que tem a marcação de resolvido
   var temPendencias = consultas && consultas.campos.some(function (c) { return c[2] === 'check'; });
   var verPendencias = tipo === 'pendencias';
-  var verRelatorios = tipo === 'relatorios';
-  var nome = verRelatorios ? 'Relatórios' : verPendencias ? 'Pendências' : def ? def.nome : 'Saúde';
+  var relatorio = /^rel:/.test(tipo || '') && RELATORIOS.filter(function (x) { return x.id === tipo.slice(4); })[0]; // um relatório aberto
+  var verRelatorios = tipo === 'relatorios' || Boolean(relatorio);
+  var nome = relatorio ? relatorio.nome : verRelatorios ? 'Relatórios' : verPendencias ? 'Pendências' : def ? def.nome : 'Saúde';
   var rotulo = 'Buscar em ' + nome;
   var lista = el('div', { class: 'lista' });
   var busca = el('input', { type: 'search', placeholder: rotulo, 'aria-label': rotulo, oninput: desenhar });
@@ -936,11 +958,13 @@ async function telaSaude(tipo, naLixeira) {
   }
   function desenhar() {
     var partes;
-    if (verRelatorios) {
-      var quando = (dados.ficha[0] || {}).nascimento;
-      partes = [quadroEspecialidades(dados.consultas), quadroNotas(dados), grafico('Peso (kg)', dados.crescimento, 'peso', quando),
-        grafico('Altura (cm)', dados.crescimento, 'altura', quando),
-        grafico('IMC por idade (kg/m²)', comIMC(dados.crescimento), 'imc', quando, 'Para o IMC, registre peso e altura na mesma data.')];
+    if (relatorio) {
+      partes = [relatorio.desenhar(dados)];
+    } else if (verRelatorios) {
+      // o menu: um card por relatório, que abre em tela própria
+      partes = RELATORIOS.map(function (x) {
+        return el('article', { class: 'item relatorio' }, [el('h2', {}, x.nome), botao('Ver ' + x.nome, function () { telaSaude('rel:' + x.id); })]);
+      });
     } else if (verPendencias) {
       partes = pendentes(dados.consultas).filter(function (r) { return combina(consultas, r, busca.value); })
         .map(function (r) { return pendencia(consultas, r); });
@@ -961,7 +985,7 @@ async function telaSaude(tipo, naLixeira) {
           [el('span', {}, 'Pendências'), el('small', {}, p + (p === 1 ? ' pendência' : ' pendências'))]));
       }
       partes[partes.length - 1].append(el('button', { type: 'button', onclick: function () { telaSaude('relatorios'); } },
-        [el('span', {}, 'Relatórios'), el('small', {}, 'Especialidades e gráficos')]));
+        [el('span', {}, 'Relatórios'), el('small', {}, 'Listas e gráficos')]));
     }
     if (tipo === 'crescimento' && !naLixeira && !busca.value) {
       var nasc = (dados.ficha[0] || {}).nascimento;
@@ -973,7 +997,7 @@ async function telaSaude(tipo, naLixeira) {
   desenhar();
   var titulo = nome + (naLixeira ? ' (histórico)' : '');
   mostrar([el('div', { class: 'linha' }, [botao('←', function () {
-    if (naLixeira) telaSaude(tipo); else if (def || verPendencias || verRelatorios) telaSaude(); else telaInicio();
+    if (naLixeira) telaSaude(tipo); else if (relatorio) telaSaude('relatorios'); else if (def || verPendencias || verRelatorios) telaSaude(); else telaInicio();
   }), !tipo && iconeSecao('saude'), el('h1', { class: 'cresce' }, titulo)].filter(Boolean)), !verRelatorios && busca,
   tipo === 'vacinas' && !naLixeira && botao('Calendário de vacinação (Criança)', telaCalendario, 'principal'), lista,
   admin && !naLixeira && !verPendencias && !verRelatorios && rodapeLista(def && botao('+ Novo registro', function () { editarSaude(def, {}); }, 'principal'),

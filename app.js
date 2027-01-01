@@ -251,7 +251,7 @@ async function telaCard(card, naLixeira) {
       var presente = sessao.presentes && card === sessao.fotos, amigo = sessao.amigos && card === 'contatos';
       // cadastros antigos tinham o telefone dentro do texto
       var zap = card === 'contatos' && zapDoTexto(i.telefone || i.texto);
-      var partes = [el('h2', {}, i.nome), i.temFoto && quadroFoto(card, i)].concat(
+      var partes = [el('h2', { class: card === 'rotina' ? 'nome-preto' : '' }, i.nome), i.temFoto && quadroFoto(card, i)].concat(
         presente ? [dado('Loja', i.loja), dado('Preço', i.preco && moedaBR(i.preco)), i.texto && el('div', {}, [el('small', {}, 'Observações'), formatado(i.texto)])]
           : amigo ? [dado('Telefone/Whatsapp', i.telefone), !naLixeira && zap && botaoZap(zap), i.texto && el('div', {}, [el('small', {}, 'Observações'), formatado(i.texto)])]
           : formatado(i.texto), [!amigo && !naLixeira && zap && botaoZap(zap), presente && dado('Cadastrado em', i.criado && new Date(i.criado).toLocaleDateString('pt-BR'))]);

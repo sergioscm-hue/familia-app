@@ -582,7 +582,8 @@ async function telaVinheta() {
   mostrar([el('div', { class: 'linha' }, [botao('←', telaConfig), el('h1', {}, 'Fotos da vinheta')]),
     el('article', { class: 'item' }, [total,
       el('p', { class: 'texto' }, 'Uma delas é sorteada a cada entrada. Ficam na pasta privada "APP - Vinheta" do Drive; para remover, apague lá.'),
-      arquivos, incluir, botao('Ver a vinheta', function () { if (sessao.vinheta) vinheta(); else avisar('Adicione uma foto primeiro.'); })])]);
+      arquivos, risco(), // adicionar à esquerda, ver a vinheta à direita
+      el('div', { class: 'linha pontas' }, [incluir, botao('Ver a vinheta', function () { if (sessao.vinheta) vinheta(); else avisar('Adicione uma foto primeiro.'); })])])]);
   var r = await api({ acao: 'contar', card: 'vinheta' });
   if (r && total.isConnected) contar(r.total);
 }

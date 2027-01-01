@@ -910,14 +910,14 @@ function telaEmergencia(dados) {
 
 // ----- Relatórios -----
 /** Lista do mais recente para o mais antigo; sem data, no fim. Cada linha: data e o campo pedido. */
-function listaDesdeOInicio(titulo, itens, campo) {
+function listaDesdeOInicio(titulo, itens, campo, extra) {
   var ordem = (itens || []).slice().sort(function (a, b) { return (b.data || '').localeCompare(a.data || ''); });
   return el('article', { class: 'item' }, [el('h2', {}, titulo + ' (' + ordem.length + ')')].concat(ordem.length ? ordem.map(function (r) {
-    return el('div', { class: 'nota' }, [el('small', {}, r.data ? dataBR(r.data) : 'Sem data'), el('p', { class: 'texto forte' }, r[campo] || 'Não informado')]);
+    return el('div', { class: 'nota' }, [el('small', {}, r.data ? dataBR(r.data) : 'Sem data'), el('p', { class: 'texto forte' }, r[campo] || 'Não informado'), extra && el('p', { class: 'texto' }, r[extra] || 'Especialidade não informada')].filter(Boolean));
   }) : el('p', {}, 'Nenhum registro.')));
 }
 var RELATORIOS = [
-  { id: 'consultas', nome: 'Consultas', desenhar: function (d) { return listaDesdeOInicio('Data e profissional', d.consultas, 'profissional'); } },
+  { id: 'consultas', nome: 'Consultas', desenhar: function (d) { return listaDesdeOInicio('Data, profissional e especialidade', d.consultas, 'profissional', 'especialidade'); } },
   { id: 'exames', nome: 'Exames', desenhar: function (d) { return listaDesdeOInicio('Data e clínica ou laboratório', d.exames, 'clinica'); } },
   { id: 'vacinas', nome: 'Vacinas', desenhar: function (d) { return listaDesdeOInicio('Data e vacina', d.vacinas, 'vacina'); } },
   { id: 'internacoes', nome: 'Internações', desenhar: function (d) { return listaDesdeOInicio('Data e local', d.internacoes, 'local'); } },

@@ -921,12 +921,12 @@ var RELATORIOS = [
   { id: 'exames', nome: 'Exames', desenhar: function (d) { return listaDesdeOInicio('Data e clínica ou laboratório', d.exames, 'clinica'); } },
   { id: 'vacinas', nome: 'Vacinas', desenhar: function (d) { return listaDesdeOInicio('Data e vacina', d.vacinas, 'vacina'); } },
   { id: 'internacoes', nome: 'Internações', desenhar: function (d) { return listaDesdeOInicio('Data e local', d.internacoes, 'local'); } },
-  { id: 'especialidades', nome: 'Especialidades mais utilizadas', desenhar: function (d) { return quadroEspecialidades(d.consultas); } },
-  { id: 'notas', nome: 'Notas fiscais', desenhar: function (d) { return quadroNotas(d); } },
   { id: 'peso', nome: 'Peso (kg)', desenhar: function (d) { return grafico('Peso (kg)', d.crescimento, 'peso', (d.ficha[0] || {}).nascimento); } },
   { id: 'altura', nome: 'Altura (cm)', desenhar: function (d) { return grafico('Altura (cm)', d.crescimento, 'altura', (d.ficha[0] || {}).nascimento); } },
   { id: 'imc', nome: 'IMC por idade', desenhar: function (d) {
-    return grafico('IMC por idade (kg/m²)', comIMC(d.crescimento), 'imc', (d.ficha[0] || {}).nascimento, 'Para o IMC, registre peso e altura na mesma data.'); } }
+    return grafico('IMC por idade (kg/m²)', comIMC(d.crescimento), 'imc', (d.ficha[0] || {}).nascimento, 'Para o IMC, registre peso e altura na mesma data.'); } },
+  { id: 'especialidades', nome: 'Especialidades mais utilizadas', desenhar: function (d) { return quadroEspecialidades(d.consultas); } },
+  { id: 'notas', nome: 'Notas fiscais', desenhar: function (d) { return quadroNotas(d); } }
 ];
 
 /** Sem tipo: ficha fixa, subcards e busca em tudo. Com tipo: lista daquele assunto. */

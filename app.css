@@ -151,3 +151,6 @@ a.so-icone.so-icone{align-self:flex-start;align-items:flex-start}
 .texto.numero-grande{font-size:22px;font-weight:bold}
 h2.nome-preto{color:#1c1c1c;font-size:22px;font-weight:bold}
 .cultural{--c:#6a1b9a;--s:rgba(106,27,154,.35)}
+/* popup do evento: tipo e nome na cor do tema; data, hora e local em preto (negrito) */
+.janela h2{color:var(--c,var(--azul))}
+.janela .hora-evento{color:#1c1c1c}

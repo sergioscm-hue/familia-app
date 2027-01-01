@@ -91,7 +91,7 @@ function linkGoogleAgenda(e) {
     return x.getUTCFullYear() + p(x.getUTCMonth() + 1) + p(x.getUTCDate()) + (e.hora ? 'T' + p(x.getUTCHours()) + p(x.getUTCMinutes()) + '00' : '');
   };
   return 'https://calendar.google.com/calendar/render?' + new URLSearchParams({ action: 'TEMPLATE', text: e.nome + ' (' + e.tipo + ')',
-    dates: fmt(ini) + '/' + fmt(fim), ctz: 'America/Sao_Paulo', details: (e.descricao || '').replace(/\*\*/g, '') }).toString();
+    dates: fmt(ini) + '/' + fmt(fim), ctz: 'America/Sao_Paulo', location: e.local || '', details: (e.descricao || '').replace(/\*\*/g, '') }).toString();
 }
 
 /** Janela sobre a tela com a descrição do evento. */
@@ -99,7 +99,8 @@ function abrirEvento(e) {
   var admin = sessao.papel === 'admin';
   var j = el('dialog', { class: 'janela' + cor(e), 'aria-label': e.nome });
   function fechar() { j.close(); j.remove(); }
-  j.append.apply(j, [el('small', {}, e.tipo), el('small', { class: 'hora-evento' }, dataHora(e)), el('h2', {}, e.nome),
+  j.append.apply(j, [el('small', {}, e.tipo), el('small', { class: 'hora-evento' }, dataHora(e)),
+    e.local && el('small', { class: 'hora-evento' }, e.local), el('h2', {}, e.nome),
     e.descricao ? formatado(e.descricao) : el('p', {}, 'Sem descrição.'),
     el('a', { class: 'google-agenda', href: linkGoogleAgenda(e), target: '_blank', rel: 'noopener noreferrer' }, 'Inserir no Google Agenda'),
     admin && risco(),
@@ -127,7 +128,7 @@ async function telaEventosExcluidos() {
   var itens = r.dados.eventos;
   mostrar([el('div', { class: 'linha' }, [botao('←', telaInicio), el('h1', { class: 'cresce' }, 'Histórico da agenda')])].concat(
     itens.length ? itens.map(function (e) {
-      return el('article', { class: 'item' }, [el('h2', {}, e.nome), el('small', {}, e.tipo + ' · ' + dataHora(e)), risco(),
+      return el('article', { class: 'item' }, [el('h2', {}, e.nome), el('small', {}, e.tipo + ' · ' + dataHora(e)), e.local && el('small', {}, e.local), risco(),
         botao('Restaurar', async function () {
           if (await api({ acao: 'restaurar', card: 'agenda', tipo: 'eventos', id: e.id })) telaEventosExcluidos();
         })]);

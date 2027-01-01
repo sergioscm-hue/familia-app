@@ -224,6 +224,8 @@ function barraTexto(campo, rotulo, contar) {
 
 /** Abaixo da lista: adicionar à esquerda, histórico à direita. */
 function rodapeLista(adicionar, historico) { return el('div', { class: 'linha pontas' }, [adicionar, historico].filter(Boolean)); }
+/** Fim de todo formulário: risco e, na mesma linha, salvar à esquerda e fechar à direita. */
+function rodapeForm(salvar, fechar) { return [risco(), el('div', { class: 'linha pontas' }, [salvar, fechar])]; }
 function risco() { return el('hr', { class: 'divisor' }); }
 /** Rótulo e valor; nada se o valor estiver vazio. */
 function dado(rotulo, valor) {
@@ -361,8 +363,8 @@ function telaEditarDocumentos(itens) {
     gravando = false; iconizar(salvar, 'Salvar tudo');
     if (ok) return telaCard('documentos');
     if (aviso.textContent.indexOf(MENSAGENS.card_bloqueado) === 0) pedido.hidden = false;
-  } }, [area, botao('+ Adicionar documento', function () { incluir({}).focus(); }), pedido, salvar,
-    botao('Cancelar', function () { telaCard('documentos'); })]);
+  } }, [area, botao('+ Adicionar documento', function () { incluir({}).focus(); }), pedido]
+    .concat(rodapeForm(salvar, botao('Cancelar', function () { telaCard('documentos'); }))));
   mostrar([el('h1', {}, 'Editar documentos'), f]);
 }
 
@@ -448,11 +450,7 @@ function formulario(card, titulo, campos, valores, montar, voltar) {
     campos.forEach(function (c) { if (c[2] === 'moeda') v[c[0]] = v[c[0]].replace('R$ ', '').replace(/,$/, ''); });
     if (await api(montar(v), true)) return voltar();
     if (aviso.textContent === MENSAGENS.card_bloqueado) pedido.hidden = false;
-  } }, partes.concat(pedido, (function () {
-    var salvar = iconizar(el('button', { class: 'principal' }), 'Salvar'), fechar = botao('Cancelar', voltar);
-    // na agenda (a pedido): risco e os dois ícones na mesma linha, salvar à esquerda e fechar à direita
-    return card === 'agenda' ? [risco(), el('div', { class: 'linha pontas' }, [salvar, fechar])] : [salvar, fechar];
-  })()));
+  } }, partes.concat(pedido, rodapeForm(iconizar(el('button', { class: 'principal' }), 'Salvar'), botao('Cancelar', voltar))));
   mostrar([el('h1', {}, titulo), f]);
 }
 

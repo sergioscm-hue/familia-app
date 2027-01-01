@@ -284,7 +284,9 @@ function telaDocumentos(itens) {
     var q = semAcento(busca.value);
     var achados = itens.filter(function (i) { return semAcento(i.nome + ' ' + i.texto.replace(/\*\*/g, '')).indexOf(q) >= 0; });
     lista.replaceChildren.apply(lista, achados.length ? achados.map(function (i) {
-      return el('div', { class: 'bloco' }, [el('h2', {}, i.nome), formatado(i.texto),
+      var texto = formatado(i.texto);
+      if (/\b(CPF|RG)\b/i.test(i.nome)) texto.classList.add('numero-grande'); // como na Ficha de emergência
+      return el('div', { class: 'bloco' }, [el('h2', {}, i.nome), texto,
         /^https:\/\/(drive|docs)\.google\.com\//.test(i.link) && risco(), // aqui não há Editar no card: separa o texto do ícone
         /^https:\/\/(drive|docs)\.google\.com\//.test(i.link) &&
           iconizar(el('a', { class: 'botao principal', href: i.link, target: '_blank', rel: 'noopener noreferrer' }), 'Visualizar')]);

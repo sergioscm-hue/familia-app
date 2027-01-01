@@ -162,4 +162,6 @@ h2.nome-grande{font-size:22px}
 /* menu de relatórios: dois cards por linha, como na tela inicial e na Saúde */
 .grade-relatorios{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.grade-relatorios>.item{padding:12px;justify-content:space-between}.grade-relatorios h2{font-size:16px}
 /* Ficha de emergência: mesmo formato dos demais cards, em vermelho vivo, fundo branco e com a aura (sombra) */
-.emergencia{background:#fff;color:#e60000;border:1px solid #e60000;border-top-width:5px;border-radius:16px;min-height:78px;width:100%;font-size:18px;box-shadow:0 3px 10px rgba(230,0,0,.35)}
+.grade button.emergencia{background:#fff;color:#e60000;border:1px solid #e60000;border-top-width:5px;border-radius:16px;min-height:78px;width:100%;font-size:18px;box-shadow:0 3px 10px rgba(230,0,0,.35)}
+/* Unimed LF: par do card de emergência, em verde */
+.grade button.unimed{background:#fff;color:#00804d;border:1px solid #00995d;border-top-width:5px;border-radius:16px;min-height:78px;width:100%;font-size:18px;font-weight:bold;box-shadow:0 3px 10px rgba(0,153,93,.35)}

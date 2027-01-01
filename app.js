@@ -1005,7 +1005,9 @@ async function telaSaude(tipo, naLixeira) {
       partes = def ? achados(def) : [].concat.apply([], tipos.map(function (d) { return achados(d, true); }));
       if (!partes.length) partes = [el('p', {}, busca.value ? 'Nada encontrado.' : (naLixeira ? 'O histórico está vazio.' : 'Nenhum registro.'))];
     } else {
-      partes = [botao('Ficha de emergência', function () { telaEmergencia(dados); }, 'emergencia'),
+      partes = [el('div', { class: 'grade sub' }, [
+          botao('Ficha de emergência', function () { telaEmergencia(dados); }, 'emergencia'),
+          botao('Unimed LF', function () {}, 'unimed')]), // ainda sem link
         el('div', { class: 'grade sub' }, tipos.map(function (d) {
           var n = dados[d.tipo].length;
           return el('button', { type: 'button', onclick: function () { telaSaude(d.tipo); } },

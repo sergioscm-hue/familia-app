@@ -80,8 +80,10 @@ function telaVacinas(def, dados) {
   var nascimento = ((dados.ficha || [])[0] || {}).nascimento;
   var doses = distribuirVacinas(dados.vacinas || [], nascimento);
   var nomes = [];
-  doses.forEach(function (d) { if (nomes.indexOf(d.nome) < 0) nomes.push(d.nome); });
-  ['Covid-19', 'Influenza'].forEach(function (n) { if (nomes.indexOf(n) < 0) nomes.push(n); });
+  // na lista, Covid-19 e Influenza têm um nome só, no padrão dos demais
+  var padrao = function (n) { return ['Vacina Covid-19', 'Vacina Influenza'].filter(function (p) { return mesmaVacina(p, n); })[0] || n; };
+  doses.forEach(function (d) { var n = padrao(d.nome); if (n && nomes.indexOf(n) < 0) nomes.push(n); });
+  ['Vacina Covid-19', 'Vacina Influenza'].forEach(function (n) { if (nomes.indexOf(n) < 0) nomes.push(n); });
   var voltarAqui = function () { telaSaude('vacinas'); };
   // só o Code.gs novo guarda Situação, Tipo, Equivalente e Lote
   var completo = def.campos.some(function (c) { return c[0] === 'situacao'; });
@@ -90,7 +92,7 @@ function telaVacinas(def, dados) {
   function registrar(d) {
     if (!completo) { avisar('Para registrar na timeline, atualize o Code.gs e implante uma nova versão.'); return; }
     var r = (d && d.reg) || {};
-    var valores = { vacina: r.vacina || (d ? d.nome : ''), equivalente: r.equivalente, situacao: r.situacao || 'APLICADA', tipo: r.tipo,
+    var valores = { vacina: padrao(r.vacina || (d ? d.nome : '')), equivalente: r.equivalente, situacao: r.situacao || 'APLICADA', tipo: r.tipo,
       dose: r.dose || (d ? d.dose : ''), data: r.data, local: r.local, lote: r.lote, obs: r.obs, link: r.link };
     var campos = [['vacina', 'Nome', 'lista', 1, nomes], ['equivalente', 'Nome Alternativo', 'texto'], ['situacao', 'Situação', 'lista', 1, SITUACOES_VACINA],
       ['tipo', 'Tipo', 'lista', 1, TIPOS_VACINA], ['dose', 'Dose', 'lista', 1, DOSES_VACINA], ['data', 'Data', 'data', 1],

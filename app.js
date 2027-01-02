@@ -1139,10 +1139,7 @@ async function telaSaude(tipo, naLixeira) {
       var ordem = tipos.slice(), i = ordem.findIndex(function (d) { return d.tipo === 'internacoes'; }),
         j = ordem.findIndex(function (d) { return d.tipo === 'crescimento'; });
       if (i >= 0 && j >= 0) { var troca = ordem[i]; ordem[i] = ordem[j]; ordem[j] = troca; }
-      partes = [el('div', { class: 'grade sub' }, [
-          botao('Ficha de emergência', function () { telaEmergencia(dados); }, 'emergencia'),
-          botao('Unimed LF', function () {}, 'unimed')]), // ainda sem link
-        el('div', { class: 'grade sub' }, ordem.map(function (d) {
+      partes = [el('div', { class: 'grade sub' }, ordem.map(function (d) {
           var n = dados[d.tipo].length;
           return el('button', { type: 'button', onclick: function () { telaSaude(d.tipo); } },
             [el('span', {}, d.nome), el('small', {}, n + (n === 1 ? ' registro' : ' registros'))]);
@@ -1157,6 +1154,9 @@ async function telaSaude(tipo, naLixeira) {
       }
       partes[partes.length - 1].append(el('button', { type: 'button', onclick: function () { telaSaude('relatorios'); } },
         [el('span', {}, 'Relatórios'), el('small', {}, 'Listas e gráficos')]));
+      // na mesma grade dos demais, para o espaçamento ser um só
+      partes[0].prepend(botao('Ficha de emergência', function () { telaEmergencia(dados); }, 'emergencia'),
+        botao('Unimed LF', function () {}, 'unimed')); // ainda sem link
     }
     if (tipo === 'crescimento' && !naLixeira && !busca.value) {
       var nasc = (dados.ficha[0] || {}).nascimento;

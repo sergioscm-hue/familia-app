@@ -810,8 +810,9 @@ function registro(def, r, naLixeira, comTipo) {
 }
 
 function editarSaude(def, r, aoVoltar) {
-  var voltar = aoVoltar || function () { telaSaude(def.tipo === 'ficha' ? null : def.tipo); };
-  formulario('saude', def.tipo === 'ficha' ? def.nome : (r.id ? 'Editar: ' : 'Novo: ') + def.nome, def.campos, r,
+  var unico = def.tipo === 'ficha' || def.tipo === 'unimed'; // registro único: abre direto a edição
+  var voltar = aoVoltar || function () { telaSaude(unico ? null : def.tipo); };
+  formulario('saude', unico ? def.nome : (r.id ? 'Editar: ' : 'Novo: ') + def.nome, def.campos, r,
     function (v) { return { acao: 'salvar', card: 'saude', tipo: def.tipo, id: r.id, dados: v }; }, voltar);
 }
 
@@ -1030,9 +1031,18 @@ function telaEmergencia(dados) {
   var emUso = dados.medicamentos.filter(function (m) {
     return (!m.inicio || m.inicio <= hoje) && (!m.fim || m.fim >= hoje);
   });
+  // Unimed LF: só aparece com o Code.gs que tem esses campos
+  var unimed = def('unimed'), cartaoUnimed = null;
+  if (unimed) {
+    var editarUnimed = sessao.papel === 'admin' && botao('Editar Unimed LF', function () { editarSaude(unimed, (dados.unimed || [])[0] || {}, voltarAqui); });
+    cartaoUnimed = secao('Unimed LF', dados.unimed || [], function (r) { return ampliar('unimed', r, function (x) { return x === 'Núm da carteira'; }); },
+      'Dados da Unimed ainda não preenchidos.', editarUnimed && [risco(), editarUnimed]);
+    cartaoUnimed.classList.add('cartao-unimed');
+  }
   mostrar([el('div', { class: 'linha' }, [botao('←', function () { telaSaude(); }), el('h1', { class: 'cresce' }, 'Emergência')]),
     // valores maiores da data de nascimento até o Exoma; Observações fica no tamanho normal
     secao('Dados principais', dados.ficha, function (r) { return ampliar('ficha', r, function (rotulo) { return rotulo !== 'Observações'; }); }, 'Ficha fixa ainda não preenchida.', editar && [risco(), editar]),
+    cartaoUnimed,
     secao('Alergias', ordenar(def('alergias'), dados.alergias), function (r) { return ampliar('alergias', r, function (x) { return x === 'Agente'; }); }, 'Nenhuma alergia registrada.'),
     secao('Medicamentos em uso', ordenar(def('medicamentos'), emUso), function (r) { return ampliar('medicamentos', r, function (x) { return x === 'Nome'; }); }, 'Nenhum medicamento em uso registrado.'),
     secao('Contatos médicos', ordenar(def('contatos'), dados.contatos), function (r) { return ampliar('contatos', r, function (x) { return x === 'Nome'; }); }, 'Nenhum contato registrado.')]);
@@ -1109,7 +1119,7 @@ async function telaSaude(tipo, naLixeira) {
     if (!naLixeira) memoSaude = { token: sessao.token, quando: Date.now(), resp: resp };
   }
   var admin = sessao.papel === 'admin', dados = resp.dados;
-  var tipos = sessao.saude.filter(function (d) { return d.tipo !== 'ficha'; });
+  var tipos = sessao.saude.filter(function (d) { return d.tipo !== 'ficha' && d.tipo !== 'unimed'; });
   var def = tipos.filter(function (d) { return d.tipo === tipo; })[0];
   var consultas = tipos.filter(function (d) { return d.tipo === 'consultas'; })[0];
   // só existe com o Code.gs que tem a marcação de resolvido

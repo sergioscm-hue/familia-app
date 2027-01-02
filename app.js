@@ -1155,6 +1155,7 @@ async function telaSaude(tipo, naLixeira) {
       partes[partes.length - 1].append(el('button', { type: 'button', onclick: function () { telaSaude('relatorios'); } },
         [el('span', {}, 'Relatórios'), el('small', {}, 'Listas e gráficos')]));
       // na mesma grade dos demais, para o espaçamento ser um só
+      partes[0].classList.add('afastada-da-busca');
       partes[0].prepend(botao('Ficha de emergência', function () { telaEmergencia(dados); }, 'emergencia'),
         botao('Unimed LF', function () {}, 'unimed')); // ainda sem link
     }

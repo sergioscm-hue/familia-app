@@ -184,3 +184,5 @@ h2.nome-grande{font-size:22px}
 .horario-escolhido{margin:0;text-align:center;font-size:32px;font-weight:bold;color:var(--azul)}
 .colunas{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:center}
 .coluna{display:flex;flex-direction:column;gap:4px;height:240px;overflow-y:auto;padding:2px;position:relative}.coluna button{flex:none}
+/* Saúde: 15px a mais entre a busca e os primeiros cards */
+.grade.afastada-da-busca{margin-top:15px}

@@ -4,6 +4,7 @@ var MESES_MARCO = { 'Ao nascer': 0, '6 a 8 meses': 6 };
 var SITUACOES_VACINA = ['APLICADA', 'PENDENTE'], TIPOS_VACINA = ['Obrigatória', 'Opcional'];
 var DOSES_VACINA = ['Dose única', '1ª dose', '2ª dose', '3ª dose', 'Reforço'];
 var vacinaVista = null; // depois de salvar, a tela volta no cartão mexido
+var filtroVacinas = ''; // '', 'Aplicada' ou 'Pendente'; vale enquanto o app estiver aberto
 
 /** As doses do calendário, com o título separado da dose. */
 function dosesDoCalendario() {
@@ -152,14 +153,23 @@ function telaVacinas(def, dados) {
     return c;
   }
 
-  var blocos = [];
-  for (var i = CALENDARIO.marcos.length - 1; i >= 0; i--) { // dos 9 anos, em cima, até o nascimento
-    var lista = doses.filter(function (d) { return d.marco === i; });
-    var feitas = lista.filter(aplicada).length;
-    blocos.push(el('details', { class: 'marco', open: '' }, [
-      el('summary', {}, [CALENDARIO.marcos[i][0], el('small', {}, feitas + ' de ' + lista.length + (lista.length === 1 ? ' aplicada' : ' aplicadas'))]),
-      el('div', { class: 'cartoes' }, lista.map(cartao))]));
+  var linhaDoTempo = el('div', { class: 'marcos' });
+  function desenhar() {
+    var blocos = [];
+    for (var i = CALENDARIO.marcos.length - 1; i >= 0; i--) { // dos 9 anos, em cima, até o nascimento
+      var lista = doses.filter(function (d) { return d.marco === i; });
+      var feitas = lista.filter(aplicada).length;
+      var visiveis = lista.filter(function (d) { return !filtroVacinas || aplicada(d) === (filtroVacinas === 'Aplicada'); });
+      if (visiveis.length) blocos.push(el('details', { class: 'marco', open: '' }, [
+        el('summary', {}, [CALENDARIO.marcos[i][0], el('small', {}, feitas + ' de ' + lista.length + (lista.length === 1 ? ' aplicada' : ' aplicadas'))]),
+        el('div', { class: 'cartoes' }, visiveis.map(cartao))]));
+    }
+    linhaDoTempo.replaceChildren.apply(linhaDoTempo, blocos.length ? blocos : [el('p', {}, 'Nenhuma vacina nesta situação.')]);
   }
+  var filtro = el('select', { 'aria-label': 'Filtrar por situação', onchange: function () { filtroVacinas = filtro.value; desenhar(); } },
+    [el('option', { value: '' }, 'Todas as vacinas'), el('option', { value: 'Aplicada' }, 'Aplicada'), el('option', { value: 'Pendente' }, 'Pendente')]);
+  filtro.value = filtroVacinas;
+  desenhar();
   var total = doses.filter(aplicada).length;
   mostrar([el('div', { class: 'linha' }, [botao('←', function () { telaSaude(); }), el('h1', { class: 'cresce' }, 'Vacinas')]),
     el('div', { class: 'timeline-vac' }, [
@@ -170,7 +180,8 @@ function telaVacinas(def, dados) {
         admin && el('div', { class: 'linha pontas' }, [botao('+ Registrar vacina', function () { registrar(null); }),
           botao('Histórico', function () { telaSaude('vacinas', true); })])].filter(Boolean)),
       botao('Calendário de vacinação (Criança)', telaCalendario, 'principal'),
-      el('div', { class: 'marcos' }, blocos)])]);
+      filtro,
+      linhaDoTempo])]);
   if (foco) foco.scrollIntoView({ block: 'center' });
   vacinaVista = null;
 }

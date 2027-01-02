@@ -128,7 +128,7 @@ function abrirEvento(e) {
     el('div', { class: 'rodape' }, [].concat(admin ? [
       botao('Editar', function () { fechar(); editarEvento(e); }),
       botao('Excluir', async function () {
-        if (!confirm('Excluir este evento?')) return;
+        if (!await confirmar('Confirmar exclusão do evento?', 'Excluir evento')) return;
         fechar();
         if (await api({ acao: 'excluir', card: 'agenda', tipo: 'eventos', id: e.id })) telaInicio();
       })] : [], botao('Fechar', fechar)))].filter(Boolean));
@@ -136,6 +136,20 @@ function abrirEvento(e) {
   tela.append(j); // sai junto com a tela se a sessão terminar
   j.setAttribute('tabindex', '-1');
   j.showModal(); j.focus(); // sem isso o link já abre com o contorno de foco
+}
+
+/** Pergunta em janela do próprio app: a do navegador sempre mostra o endereço do site antes do texto. */
+function confirmar(pergunta, rotulo) {
+  return new Promise(function (resolver) {
+    var j = el('dialog', { class: 'janela', 'aria-label': pergunta });
+    function fim(sim) { j.close(); j.remove(); resolver(sim); }
+    j.append(el('p', { class: 'texto forte' }, pergunta), risco(),
+      el('div', { class: 'rodape' }, [botao(rotulo, function () { fim(true); }), botao('Cancelar', function () { fim(false); })]));
+    j.addEventListener('cancel', function (ev) { ev.preventDefault(); fim(false); });
+    tela.append(j);
+    j.setAttribute('tabindex', '-1');
+    j.showModal(); j.focus();
+  });
 }
 
 function editarEvento(e) {

@@ -971,7 +971,8 @@ function grafico(titulo, registros, chave, nascimento, semMedidas) {
   });
   g.append(linha(pts, 'curva'));
   pts.forEach(function (p) {
-    var c = svg('circle', { cx: x(p.x), cy: y(p.v), r: 8 });
+    // um traço mínimo de ponta redonda dá uma bola de 10px na tela, qualquer que seja a largura do gráfico
+    var c = svg('path', { class: 'medida', d: 'M' + x(p.x) + ' ' + y(p.v) + 'h.01' });
     c.append(svg('title', {}, num(p.v) + ' em ' + p.d));
     g.append(c);
   });

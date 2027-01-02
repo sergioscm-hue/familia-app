@@ -32,7 +32,7 @@ fieldset.item{margin:0;min-width:0}
 .bloco{display:flex;flex-direction:column;gap:10px}.bloco+.bloco{border-top:1px solid #ccc;padding-top:10px}
 .grafico svg{width:100%;height:auto}.grafico text{font-size:20px;fill:#4a4a4a}
 .grafico .ref{fill:none;stroke:#7a7a7a;stroke-width:1;stroke-dasharray:4 3}.grafico .mediana{stroke-dasharray:none}
-.grafico .guia{stroke:#ddd}.grafico .curva{fill:none;stroke:var(--azul);stroke-width:2}.grafico circle{fill:var(--azul)}
+.grafico .guia{stroke:#ddd}.grafico .curva{fill:none;stroke:var(--azul);stroke-width:2}.grafico .medida{stroke:var(--azul);stroke-width:10px;stroke-linecap:round;vector-effect:non-scaling-stroke}
 .contador{margin:0;text-align:right;font-size:16px}
 #aviso{position:fixed;left:16px;right:16px;bottom:16px;margin:0 auto;max-width:448px;background:#7a1f1f;color:#fff;border-radius:10px;padding:14px}
 #aviso:empty{display:none}

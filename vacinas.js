@@ -91,7 +91,7 @@ function telaVacinas(def, dados) {
     var r = (d && d.reg) || {};
     var valores = { vacina: r.vacina || (d ? d.nome : ''), equivalente: r.equivalente, situacao: r.situacao || 'APLICADA', tipo: r.tipo,
       dose: r.dose || (d ? d.dose : ''), data: r.data, local: r.local, lote: r.lote, obs: r.obs, link: r.link };
-    var campos = [['vacina', 'Nome', 'lista', 1, nomes], ['equivalente', 'Equivalente', 'texto'], ['situacao', 'Situação', 'lista', 1, SITUACOES_VACINA],
+    var campos = [['vacina', 'Nome', 'lista', 1, nomes], ['equivalente', 'Nome Alternativo', 'texto'], ['situacao', 'Situação', 'lista', 1, SITUACOES_VACINA],
       ['tipo', 'Tipo', 'lista', 1, TIPOS_VACINA], ['dose', 'Dose', 'lista', 1, DOSES_VACINA], ['data', 'Data', 'data', 1],
       ['local', 'Local', 'texto'], ['lote', 'Lote', 'texto'], ['obs', 'Detalhes', 'texto'], ['link', 'Link', 'link']];
     formulario('saude', r.id ? 'Editar vacina' : 'Registrar vacina', campos, valores, function (v) {
@@ -116,7 +116,7 @@ function telaVacinas(def, dados) {
       fechar();
       if (await api({ acao: 'excluir', card: 'saude', tipo: 'vacinas', id: r.id })) voltarAqui();
     });
-    j.append.apply(j, [el('p', { class: 'nome-vac' }, r.vacina || d.nome), r.equivalente && el('p', { class: 'nome-vac' }, 'Equivalente: ' + r.equivalente),
+    j.append.apply(j, [el('p', { class: 'nome-vac' }, r.vacina || d.nome), r.equivalente && el('p', { class: 'nome-vac' }, 'Nome Alternativo: ' + r.equivalente),
       seloVacina(d), linhaVacina('Tipo', r.tipo), linhaVacina('Dose', r.dose || d.dose), linhaVacina('Data', r.data && dataBR(r.data)),
       linhaVacina('Local', r.local), linhaVacina('Lote', r.lote), linhaVacina('Detalhes', r.obs), idadePrevista(d, nascimento), doc, risco(),
       el('div', { class: 'rodape' }, [excluir, botao('Fechar', fechar)].filter(Boolean))].filter(Boolean));
@@ -130,7 +130,7 @@ function telaVacinas(def, dados) {
     var r = d.reg || {};
     var c = el('article', { class: 'item vac' }, [
       el('p', { class: 'nome-vac' }, r.vacina || d.nome),
-      r.equivalente && el('p', { class: 'nome-vac' }, 'Equivalente: ' + r.equivalente),
+      r.equivalente && el('p', { class: 'nome-vac' }, 'Nome Alternativo: ' + r.equivalente),
       seloVacina(d),
       linhaVacina('Tipo', r.tipo), linhaVacina('Dose', r.dose || d.dose), linhaVacina('Data', r.data && dataBR(r.data)),
       idadePrevista(d, nascimento), risco(),

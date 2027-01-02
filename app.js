@@ -1035,7 +1035,14 @@ function telaEmergencia(dados) {
   var unimed = def('unimed'), cartaoUnimed = null;
   if (unimed) {
     var editarUnimed = sessao.papel === 'admin' && botao('Editar Unimed LF', function () { editarSaude(unimed, (dados.unimed || [])[0] || {}, voltarAqui); });
-    cartaoUnimed = secao('Unimed LF', dados.unimed || [], function (r) { return ampliar('unimed', r, function (x) { return x === 'Núm da carteira'; }); },
+    // um risco antes do Tel/SAC e outro depois dele, antes das Informações
+    var comRiscos = function (r) {
+      return [].concat.apply([], ampliar('unimed', r, function (x) { return x === 'Núm da carteira'; }).map(function (p) {
+        var rotulo = p.querySelector && p.querySelector('small');
+        return rotulo && /^(Tel\/SAC|Informações)$/.test(rotulo.textContent) ? [risco(), p] : [p];
+      }));
+    };
+    cartaoUnimed = secao('Unimed LF', dados.unimed || [], comRiscos,
       'Dados da Unimed ainda não preenchidos.', editarUnimed && [risco(), editarUnimed]);
     cartaoUnimed.classList.add('cartao-unimed');
   }

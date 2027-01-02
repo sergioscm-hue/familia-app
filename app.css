@@ -205,3 +205,5 @@ h2.nome-grande{font-size:22px}
 .timeline-vac .sit{font-size:16px;padding:6px 10px}
 .sit.aplicada{color:#1a7a32}.sit.pendente{color:#c00}
 select.nome-campo{color:var(--azul);font-weight:bold}
+/* timeline: 50px entre cartões e 70px em volta de cada idade (contando o recuo do próprio marcador) */
+.timeline-vac .cartoes{gap:50px;padding:58px 0 52px 16px}

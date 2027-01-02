@@ -1037,7 +1037,7 @@ function telaEmergencia(dados) {
     var editarUnimed = sessao.papel === 'admin' && botao('Editar Unimed LF', function () { editarSaude(unimed, (dados.unimed || [])[0] || {}, voltarAqui); });
     // um risco antes do Tel/SAC e outro depois dele, antes das Informações
     var comRiscos = function (r) {
-      return [].concat.apply([], ampliar('unimed', r, function (x) { return x === 'Núm da carteira'; }).map(function (p) {
+      return [].concat.apply([], ampliar('unimed', r, function (x) { return x === 'Núm da carteira' || x === 'Tel/SAC'; }).map(function (p) {
         var rotulo = p.querySelector && p.querySelector('small');
         return rotulo && /^(Tel\/SAC|Informações)$/.test(rotulo.textContent) ? [risco(), p] : [p];
       }));

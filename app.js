@@ -49,14 +49,105 @@ function abrirLista(s) {
   if (atual) { atual.focus(); atual.scrollIntoView({ block: 'nearest' }); }
 }
 
-/** Envolve cada select que aparece na tela: o toque vai para a moldura, que abre a lista do app. */
+// ----- Calendário e horário no estilo do app -----
+var MESES_CHEIOS = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+function doisDigitos(n) { return (n < 10 ? '0' : '') + n; }
+
+/** Janela comum aos dois seletores; devolve também como gravar o valor escolhido no campo. */
+function janelaDoCampo(campo, classe) {
+  var rotulo = (campo.labels && campo.labels[0] && campo.labels[0].textContent.replace(/ \*$/, '')) || campo.getAttribute('aria-label') || 'Escolha';
+  var j = el('dialog', { class: 'janela ' + classe, 'aria-label': rotulo });
+  function fechar() { j.close(); j.remove(); campo.focus(); }
+  function gravar(valor) {
+    fechar();
+    if (campo.value === valor) return;
+    campo.value = valor;
+    campo.dispatchEvent(new Event('input', { bubbles: true }));
+    campo.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  j.addEventListener('cancel', function (ev) { ev.preventDefault(); fechar(); });
+  j.append(el('h2', {}, rotulo));
+  return { j: j, fechar: fechar, gravar: gravar };
+}
+
+function abrirCalendario(campo) {
+  var w = janelaDoCampo(campo, 'calendario-app');
+  var hoje = new Date(), hojeTexto = hoje.getFullYear() + '-' + doisDigitos(hoje.getMonth() + 1) + '-' + doisDigitos(hoje.getDate());
+  var base = (campo.value || hojeTexto).split('-').map(Number), ano = base[0], mes = base[1] - 1;
+  var anos = [];
+  for (var a = Math.min(1940, ano); a <= Math.max(hoje.getFullYear() + 10, ano); a++) anos.push(a);
+  var selMes = el('select', { 'aria-label': 'Mês', onchange: function () { mes = Number(selMes.value); desenhar(); } },
+    MESES_CHEIOS.map(function (m, i) { return el('option', { value: String(i) }, m); }));
+  var selAno = el('select', { 'aria-label': 'Ano', onchange: function () { ano = Number(selAno.value); desenhar(); } },
+    anos.map(function (n) { return el('option', { value: String(n) }, String(n)); }));
+  var dias = el('div', { class: 'dias' });
+  function andar(s) {
+    var d = new Date(ano, mes + s, 1);
+    if (anos.indexOf(d.getFullYear()) < 0) return;
+    ano = d.getFullYear(); mes = d.getMonth(); desenhar();
+  }
+  function desenhar() {
+    selMes.value = String(mes); selAno.value = String(ano);
+    var celulas = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map(function (d) { return el('span', { 'aria-hidden': 'true' }, d); });
+    for (var v = new Date(ano, mes, 1).getDay(); v > 0; v--) celulas.push(el('span', {}));
+    var total = new Date(ano, mes + 1, 0).getDate();
+    for (var n = 1; n <= total; n++) (function (n) {
+      var iso = ano + '-' + doisDigitos(mes + 1) + '-' + doisDigitos(n);
+      celulas.push(el('button', { type: 'button', class: iso === hojeTexto ? 'hoje-dia' : '', 'aria-pressed': String(iso === campo.value),
+        'aria-label': n + ' de ' + MESES_CHEIOS[mes] + ' de ' + ano, onclick: function () { w.gravar(iso); } }, String(n)));
+    })(n);
+    dias.replaceChildren.apply(dias, celulas);
+  }
+  var antes = el('button', { type: 'button', 'aria-label': 'Mês anterior', onclick: function () { andar(-1); } }, '‹');
+  var depois = el('button', { type: 'button', 'aria-label': 'Mês seguinte', onclick: function () { andar(1); } }, '›');
+  w.j.append(el('div', { class: 'mes-ano' }, [antes, selMes, selAno, depois]), dias, risco(),
+    el('div', { class: 'rodape' }, [el('button', { type: 'button', onclick: function () { w.gravar(''); } }, 'Limpar'), botao('Fechar', w.fechar)]));
+  desenhar();
+  tela.append(w.j);
+  w.j.setAttribute('tabindex', '-1');
+  w.j.showModal(); w.j.focus();
+}
+
+function abrirHorario(campo) {
+  var w = janelaDoCampo(campo, 'horario-app');
+  var partes = (campo.value || '08:00').split(':'), hora = partes[0], minuto = partes[1];
+  var mostra = el('p', { class: 'horario-escolhido', 'aria-live': 'polite' }, hora + ':' + minuto);
+  function coluna(nome, valores, atual, escolher) {
+    var caixa = el('div', { class: 'coluna', role: 'group', 'aria-label': nome });
+    valores.forEach(function (v) {
+      var b = el('button', { type: 'button', 'aria-pressed': String(v === atual), 'data-valor': v, onclick: function () {
+        caixa.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+        escolher(v);
+        mostra.textContent = hora + ':' + minuto;
+      } }, v);
+      caixa.append(b);
+    });
+    return el('div', {}, [el('small', {}, nome), caixa]);
+  }
+  var horas = [], minutos = [];
+  for (var h = 0; h < 24; h++) horas.push(doisDigitos(h));
+  for (var m = 0; m < 60; m += 5) minutos.push(doisDigitos(m));
+  // um horário já gravado fora dos múltiplos de 5 continua na lista
+  if (minutos.indexOf(minuto) < 0) { minutos.push(minuto); minutos.sort(); }
+  w.j.append(mostra, el('div', { class: 'colunas' }, [coluna('Hora', horas, hora, function (v) { hora = v; }),
+    coluna('Minuto', minutos, minuto, function (v) { minuto = v; })]), risco(),
+    el('div', { class: 'rodape' }, [botao('Salvar horário', function () { w.gravar(hora + ':' + minuto); }),
+      el('button', { type: 'button', onclick: function () { w.gravar(''); } }, 'Limpar'), botao('Fechar', w.fechar)]));
+  tela.append(w.j);
+  w.j.setAttribute('tabindex', '-1');
+  w.j.showModal(); w.j.focus();
+  w.j.querySelectorAll('.coluna [aria-pressed=true]').forEach(function (b) { b.parentNode.scrollTop = b.offsetTop - 96; });
+}
+
+/** Envolve cada select, data e horário que aparece na tela: o toque vai para a moldura, que abre a janela do app. */
 function vestirListas() {
-  tela.querySelectorAll('select:not([data-lista])').forEach(function (s) {
+  tela.querySelectorAll('select:not([data-lista]),input[type=date]:not([data-lista]),input[type=time]:not([data-lista])').forEach(function (s) {
+    var abrir = s.tagName === 'SELECT' ? abrirLista : s.type === 'date' ? abrirCalendario : abrirHorario;
     s.setAttribute('data-lista', '');
-    var moldura = el('div', { class: 'escolha', onclick: function () { abrirLista(s); } });
+    var moldura = el('div', { class: 'escolha', onclick: function () { abrir(s); } });
     s.addEventListener('keydown', function (ev) {
       if (ev.key === 'Tab' || ev.key === 'Escape') return;
-      ev.preventDefault(); abrirLista(s);
+      ev.preventDefault(); abrir(s);
     });
     s.replaceWith(moldura); moldura.append(s);
   });

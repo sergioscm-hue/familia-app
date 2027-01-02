@@ -105,6 +105,15 @@ function linkGoogleAgenda(e) {
     dates: fmt(ini) + '/' + fmt(fim), ctz: 'America/Sao_Paulo', location: e.local || '', details: (e.descricao || '').replace(/\*\*/g, '') }).toString();
 }
 
+/** Tipo do documento anexo e o olho para abri-lo, separados do link do Google Agenda por um risco. */
+function anexoDoEvento(e) {
+  var tem = /^https:\/\/(drive|docs)\.google\.com\//.test(e.link_anexo || '');
+  if (!e.anexo && !tem) return [];
+  var ver = tem && el('a', { class: 'botao principal', href: e.link_anexo, target: '_blank', rel: 'noopener noreferrer' });
+  if (ver) iconizar(ver, 'Visualizar anexo');
+  return [e.anexo && el('p', { class: 'texto forte' }, e.anexo), ver, risco()];
+}
+
 /** Janela sobre a tela com a descrição do evento. */
 function abrirEvento(e) {
   var admin = sessao.papel === 'admin';
@@ -113,6 +122,7 @@ function abrirEvento(e) {
   j.append.apply(j, [el('small', {}, e.tipo), el('small', { class: 'hora-evento' }, dataHora(e)),
     e.local && el('small', { class: 'hora-evento' }, e.local), el('h2', {}, e.nome),
     e.descricao ? formatado(e.descricao) : el('p', {}, 'Sem descrição.'),
+    ...anexoDoEvento(e),
     el('a', { class: 'google-agenda', href: linkGoogleAgenda(e), target: '_blank', rel: 'noopener noreferrer' }, 'Inserir no Google Agenda'),
     admin && risco(),
     el('div', { class: 'rodape' }, [].concat(admin ? [

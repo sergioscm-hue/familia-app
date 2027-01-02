@@ -24,7 +24,7 @@ function mesesDoMarco(i) {
   return parseInt(nome, 10) * (/ano/.test(nome) ? 12 : 1);
 }
 function mesmaVacina(a, b) {
-  function limpo(t) { return semAcento(String(t || '')).replace(/^vacina\s+/, '').trim(); }
+  function limpo(t) { return semAcento(String(t || '')).replace(/^vacina\s+/, '').replace(/\s+trivalente$/, '').trim(); } // "Influenza" é a do calendário
   return limpo(a) === limpo(b);
 }
 /** Liga cada registro à sua dose; o que não está no calendário vira cartão extra, na idade em que foi aplicado. */
@@ -81,6 +81,7 @@ function telaVacinas(def, dados) {
   var doses = distribuirVacinas(dados.vacinas || [], nascimento);
   var nomes = [];
   doses.forEach(function (d) { if (nomes.indexOf(d.nome) < 0) nomes.push(d.nome); });
+  ['Covid-19', 'Influenza'].forEach(function (n) { if (nomes.indexOf(n) < 0) nomes.push(n); });
   var voltarAqui = function () { telaSaude('vacinas'); };
   // só o Code.gs novo guarda Situação, Tipo, Equivalente e Lote
   var completo = def.campos.some(function (c) { return c[0] === 'situacao'; });

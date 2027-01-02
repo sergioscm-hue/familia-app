@@ -150,7 +150,7 @@ function telaVacinas(def, dados) {
       el('div', { class: 'cartoes' }, lista.map(cartao))]));
   }
   var total = doses.filter(aplicada).length;
-  mostrar([el('div', { class: 'linha' }, [botao('←', function () { telaSaude(); }), el('h1', { class: 'cresce' }, 'Timeline de vacinas')]),
+  mostrar([el('div', { class: 'linha' }, [botao('←', function () { telaSaude(); }), el('h1', { class: 'cresce' }, 'Vacinas')]),
     el('div', { class: 'timeline-vac' }, [
       el('article', { class: 'item' }, [
         el('p', { class: 'texto' }, nascimento ? 'Nascimento: ' + dataBR(nascimento) : 'Preencha a data de nascimento na Ficha de emergência para ver as idades.'),

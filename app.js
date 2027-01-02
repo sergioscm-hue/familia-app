@@ -156,7 +156,7 @@ function vestirListas() {
 function botao(texto, acao, classe) { return iconizar(el('button', { type: 'button', class: classe || '', onclick: acao }), texto); }
 
 // Ações que aparecem como ícone em todo o app. O texto continua como nome do botão (leitor de tela e dica).
-var ICONES_BOTAO = [['config', /^Configurações$/], ['sino', /^Notificações/], ['sair', /^Sair$/], ['atualizar', /^Atualizar/], ['fotos', /^Fotos$/], ['voltar', /^←/], ['registrar', /^(\+ |Anexar )/], ['salvar', /^Salvar/], ['editar', /^(Editar|Trocar |Registrar ocorrência)/],
+var ICONES_BOTAO = [['config', /^Configurações$/], ['sino', /^Notificações/], ['sair', /^Sair$/], ['atualizar', /^Atualizar/], ['fotos', /^Fotos$/], ['voltar', /^←/], ['registrar', /^(\+ |Anexar )/], ['salvar', /^Salvar/], ['editar', /^(Editar|Trocar |Registrar ocorrência|Registrar aplicação)/],
   ['historico', /^Histórico/], ['lixeira', /^(Excluir|Retirar|Remover)/], ['delete', /^(Fechar|Cancelar)/], ['negrito', /^Negrito$/], ['topico', /^Tópicos$/], ['visualizar', /^(Visualizar|Ver )/]];
 
 /** legenda: só onde dois ícones iguais ficam juntos e precisam ser distinguidos. */
@@ -1127,7 +1127,7 @@ var RELATORIOS = [
     { nome: 'Tipo', todos: 'Todos os tipos', valor: function (r) { return r.exame; } }]); } },
   { id: 'ocorrencias', nome: 'Ocorrências', desenhar: function (d) { return relatorioOcorrencias(d.ocorrencias || []); } },
   { id: 'medicamentos', nome: 'Medicamentos', desenhar: function (d) { return relatorioMedicamentos(d.medicamentos || []); } },
-  { id: 'vacinas', nome: 'Vacinas', desenhar: function (d) { return listaDesdeOInicio('Data e vacina', d.vacinas, 'vacina', []); } },
+  { id: 'vacinas', nome: 'Vacinas', desenhar: function (d) { return listaDesdeOInicio('Data e vacina', (d.vacinas || []).filter(function (r) { return r.situacao !== 'PENDENTE'; }), 'vacina', []); } },
   { id: 'peso', nome: 'Peso (kg)', desenhar: function (d) { return grafico('Peso (kg)', d.crescimento, 'peso', (d.ficha[0] || {}).nascimento); } },
   { id: 'altura', nome: 'Altura (cm)', desenhar: function (d) { return grafico('Altura (cm)', d.crescimento, 'altura', (d.ficha[0] || {}).nascimento); } },
   { id: 'imc', nome: 'IMC por idade', desenhar: function (d) {
@@ -1147,6 +1147,9 @@ async function telaSaude(tipo, naLixeira) {
     if (!naLixeira) memoSaude = { token: sessao.token, quando: Date.now(), resp: resp };
   }
   var admin = sessao.papel === 'admin', dados = resp.dados;
+  // Vacinas tem tela própria (vacinas.js); só o histórico segue a lista comum
+  var vacinas = tipo === 'vacinas' && !naLixeira && sessao.saude.filter(function (d) { return d.tipo === 'vacinas'; })[0];
+  if (vacinas) return telaVacinas(vacinas, dados);
   var tipos = sessao.saude.filter(function (d) { return d.tipo !== 'ficha' && d.tipo !== 'unimed'; });
   var def = tipos.filter(function (d) { return d.tipo === tipo; })[0];
   var consultas = tipos.filter(function (d) { return d.tipo === 'consultas'; })[0];
@@ -1223,8 +1226,7 @@ async function telaSaude(tipo, naLixeira) {
   tipo === 'ocorrencias' && el('p', { class: 'texto forte' }, 'Registro de ocorrências de saúde'), !verRelatorios && busca,
   // na tela inicial da Saúde não há ícones; o histórico geral segue disponível em telaSaude(null, true)
   def && admin && !naLixeira && rodapeLista(botao(def.tipo === 'ocorrencias' ? 'Registrar ocorrência' : '+ Novo registro', function () { editarSaude(def, {}); }, 'principal'),
-    botao('Histórico', function () { telaSaude(tipo, true); })),
-  tipo === 'vacinas' && !naLixeira && botao('Calendário de vacinação (Criança)', telaCalendario, 'principal'), lista]);
+    botao('Histórico', function () { telaSaude(tipo, true); })), lista]);
 }
 
 // Fora do app: card protegido é fechado

@@ -191,3 +191,17 @@ h2.nome-grande{font-size:22px}
 .item.cartao-unimed h2,.item.cartao-unimed small{color:#00804d}
 /* relatórios: 20px entre a busca ou o filtro e o texto com o contador */
 .item h2.contagem{margin-top:20px}
+/* timeline de vacinas: dos 9 anos ao nascimento */
+.timeline-vac{display:flex;flex-direction:column;gap:10px}
+.timeline-vac .item{padding:14px;gap:8px}
+.timeline-vac p{margin:0;font-size:14px;line-height:1.4}
+.timeline-vac p.nome-vac{font-size:16px;font-weight:bold}
+.timeline-vac p.idade-vac,.vac-janela p.idade-vac{font-size:12px;color:#4a4a4a}
+.marco summary{font-weight:bold}.timeline-vac .marcos summary{font-size:22px}
+.marco summary small{font-weight:normal;font-size:14px;color:#4a4a4a;margin-left:8px}
+.marco .cartoes{display:flex;flex-direction:column;gap:10px;padding:0 0 12px 16px}
+.vac-janela p{margin:0}.vac-janela p.nome-vac{font-size:22px;font-weight:bold}
+.sit{background:#ececec;border-radius:10px;padding:8px 12px;font-weight:bold;font-size:18px}
+.timeline-vac .sit{font-size:16px;padding:6px 10px}
+.sit.aplicada{color:#1a7a32}.sit.pendente{color:#c00}
+select.nome-campo{color:var(--azul);font-weight:bold}

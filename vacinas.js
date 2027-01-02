@@ -109,7 +109,7 @@ function telaVacinas(def, dados) {
     var j = el('dialog', { class: 'janela vac-janela', 'aria-label': r.vacina || d.nome });
     function fechar() { j.close(); j.remove(); }
     var doc = /^https:\/\/(drive|docs)\.google\.com\//.test(r.link || '')
-      ? el('a', { class: 'botao principal', href: r.link, target: '_blank', rel: 'noopener noreferrer' }, 'Abrir documento no Drive')
+      ? iconizar(el('a', { class: 'botao principal', href: r.link, target: '_blank', rel: 'noopener noreferrer' }), 'Visualizar documento')
       : el('p', {}, 'Link: nenhum documento anexado.');
     var excluir = admin && r.id && botao('Excluir vacina', async function () {
       if (!await confirmar('Excluir este registro? Ele vai para o histórico.', 'Excluir vacina')) return;

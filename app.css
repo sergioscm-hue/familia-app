@@ -207,3 +207,4 @@ h2.nome-grande{font-size:22px}
 select.nome-campo{color:var(--azul);font-weight:bold}
 /* timeline: 50px entre cartões e 70px em volta de cada idade (contando o recuo do próprio marcador) */
 .timeline-vac .cartoes{gap:50px;padding:58px 0 52px 16px}
+.vac-janela a.so-icone{align-self:flex-start}

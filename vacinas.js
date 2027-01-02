@@ -99,7 +99,7 @@ function telaVacinas(def, dados) {
       vacinaVista = v.vacina + '|' + v.dose;
       return { acao: 'salvar', card: 'saude', tipo: 'vacinas', id: r.id, dados: v };
     }, voltarAqui);
-    var maximos = { equivalente: 100, local: 50, lote: 20, obs: 100 };
+    var maximos = { equivalente: 100, local: 50, lote: 100, obs: 100 };
     Object.keys(maximos).forEach(function (k) { tela.querySelector('#f-' + k).setAttribute('maxlength', maximos[k]); });
     tela.querySelector('#f-vacina').classList.add('nome-campo');
   }

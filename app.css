@@ -189,3 +189,5 @@ h2.nome-grande{font-size:22px}
 /* Ficha de emergência: card Unimed LF em verde, fundo branco */
 .item.cartao-unimed{border-color:#00995d}
 .item.cartao-unimed h2,.item.cartao-unimed small{color:#00804d}
+/* relatórios: 20px entre a busca ou o filtro e o texto com o contador */
+.item h2.contagem{margin-top:20px}

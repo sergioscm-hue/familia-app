@@ -1071,7 +1071,7 @@ function cartaoRelatorio(titulo, itens, filtros, linha, vazio) {
     return el('select', { 'aria-label': 'Filtrar por ' + f.nome.toLowerCase(), onchange: desenhar },
       [el('option', { value: '' }, f.todos)].concat(opcoes.map(function (o) { return el('option', { value: o }, o); })));
   });
-  var cabeca = el('h2', {}, titulo), lista = el('div', { class: 'lista' });
+  var cabeca = el('h2', { class: 'contagem' }, titulo), lista = el('div', { class: 'lista' });
   function desenhar() {
     var q = semAcento(busca.value);
     var achados = ordem.filter(function (i) {
@@ -1083,7 +1083,7 @@ function cartaoRelatorio(titulo, itens, filtros, linha, vazio) {
       : [el('p', {}, ordem.length ? 'Nada encontrado.' : vazio || 'Nenhum registro.')]);
   }
   desenhar();
-  return el('article', { class: 'item' }, [busca].concat(selecoes, cabeca, lista));
+  return el('article', { class: 'item' }, [busca].concat(selecoes, cabeca, risco(), lista));
 }
 var FILTRO_ANO = { nome: 'Ano', todos: 'Todos os anos', valor: function (r) { return (r.data || '').slice(0, 4); } };
 

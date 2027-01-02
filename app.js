@@ -13,6 +13,7 @@ var MENSAGENS = {
 };
 var sessao = null, cardAberto = null, salvando = false, saiuEm = 0, toque = Date.now(), contato = 0;
 var tela = document.getElementById('tela'), aviso = document.getElementById('aviso');
+new MutationObserver(function () { vestirListas(); }).observe(tela, { childList: true, subtree: true });
 
 function el(tag, attrs, filhos) {
   var e = document.createElement(tag);
@@ -23,6 +24,44 @@ function el(tag, attrs, filhos) {
   [].concat(filhos || []).forEach(function (f) { if (f) e.append(f); });
   return e;
 }
+// ----- Listas de escolha no estilo do app -----
+/** O select continua guardando o valor e a obrigatoriedade; só a lista aberta deixa de ser a do sistema. */
+function abrirLista(s) {
+  var rotulo = (s.labels && s.labels[0] && s.labels[0].textContent.replace(/ \*$/, '')) || s.getAttribute('aria-label') || 'Escolha';
+  var j = el('dialog', { class: 'janela escolhas', 'aria-label': rotulo });
+  function fechar() { j.close(); j.remove(); s.focus(); }
+  var atual;
+  var opcoes = el('div', { class: 'opcoes' }, Array.prototype.map.call(s.options, function (o) {
+    var b = el('button', { type: 'button', 'aria-pressed': String(o.selected), onclick: function () {
+      fechar();
+      if (s.value === o.value) return;
+      s.value = o.value;
+      s.dispatchEvent(new Event('input', { bubbles: true }));
+      s.dispatchEvent(new Event('change', { bubbles: true }));
+    } }, o.text);
+    if (o.selected) atual = b;
+    return b;
+  }));
+  j.append(el('h2', {}, rotulo), opcoes, risco(), el('div', { class: 'rodape' }, [botao('Fechar', fechar)]));
+  j.addEventListener('cancel', function (ev) { ev.preventDefault(); fechar(); });
+  tela.append(j);
+  j.showModal();
+  if (atual) { atual.focus(); atual.scrollIntoView({ block: 'nearest' }); }
+}
+
+/** Envolve cada select que aparece na tela: o toque vai para a moldura, que abre a lista do app. */
+function vestirListas() {
+  tela.querySelectorAll('select:not([data-lista])').forEach(function (s) {
+    s.setAttribute('data-lista', '');
+    var moldura = el('div', { class: 'escolha', onclick: function () { abrirLista(s); } });
+    s.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Tab' || ev.key === 'Escape') return;
+      ev.preventDefault(); abrirLista(s);
+    });
+    s.replaceWith(moldura); moldura.append(s);
+  });
+}
+
 function botao(texto, acao, classe) { return iconizar(el('button', { type: 'button', class: classe || '', onclick: acao }), texto); }
 
 // Ações que aparecem como ícone em todo o app. O texto continua como nome do botão (leitor de tela e dica).

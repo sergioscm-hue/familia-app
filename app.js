@@ -156,7 +156,7 @@ function vestirListas() {
 function botao(texto, acao, classe) { return iconizar(el('button', { type: 'button', class: classe || '', onclick: acao }), texto); }
 
 // Ações que aparecem como ícone em todo o app. O texto continua como nome do botão (leitor de tela e dica).
-var ICONES_BOTAO = [['config', /^Configurações$/], ['sino', /^Notificações/], ['sair', /^Sair$/], ['atualizar', /^Atualizar/], ['fotos', /^Fotos$/], ['voltar', /^←/], ['registrar', /^(\+ |Anexar )/], ['salvar', /^Salvar/], ['editar', /^(Editar|Trocar )/],
+var ICONES_BOTAO = [['config', /^Configurações$/], ['sino', /^Notificações/], ['sair', /^Sair$/], ['atualizar', /^Atualizar/], ['fotos', /^Fotos$/], ['voltar', /^←/], ['registrar', /^(\+ |Anexar )/], ['salvar', /^Salvar/], ['editar', /^(Editar|Trocar |Registrar ocorrência)/],
   ['historico', /^Histórico/], ['lixeira', /^(Excluir|Retirar|Remover)/], ['delete', /^(Fechar|Cancelar)/], ['negrito', /^Negrito$/], ['topico', /^Tópicos$/], ['visualizar', /^(Visualizar|Ver )/]];
 
 /** legenda: só onde dois ícones iguais ficam juntos e precisam ser distinguidos. */
@@ -803,7 +803,7 @@ function registro(def, r, naLixeira, comTipo) {
   var admin = sessao.papel === 'admin';
   // padrão do app: o risco vem sempre logo antes de Editar e Excluir
   var partes = detalhes(def, r).concat(admin ? risco() : []);
-  return el('article', { class: 'item' }, [comTipo && el('h2', {}, def.nome)].concat(partes,
+  return el('article', { class: def.tipo === 'ocorrencias' ? 'item rotulos-azuis' : 'item' }, [comTipo && el('h2', {}, def.nome)].concat(partes,
     sessao.papel === 'admin' && el('div', { class: 'linha' }, naLixeira ? [botao('Restaurar', function () { alterar('restaurar'); }, 'cresce')]
       : [botao('Editar', function () { editarSaude(def, r); }, 'cresce'),
         botao('Excluir', function () { if (confirm('Excluir este registro? Ele vai para o histórico.')) alterar('excluir'); }, 'cresce')])));
@@ -1136,7 +1136,7 @@ async function telaSaude(tipo, naLixeira) {
       if (!partes.length) partes = [el('p', {}, busca.value ? 'Nada encontrado.' : (naLixeira ? 'O histórico está vazio.' : 'Nenhum registro.'))];
     } else {
       // nos cards, Internações e Crescimento trocam de lugar em relação à ordem do servidor
-      var ordem = tipos.slice(), i = ordem.findIndex(function (d) { return d.tipo === 'internacoes'; }),
+      var ordem = tipos.filter(function (d) { return d.tipo !== 'ocorrencias'; }), i = ordem.findIndex(function (d) { return d.tipo === 'internacoes'; }),
         j = ordem.findIndex(function (d) { return d.tipo === 'crescimento'; });
       if (i >= 0 && j >= 0) { var troca = ordem[i]; ordem[i] = ordem[j]; ordem[j] = troca; }
       partes = [el('div', { class: 'grade sub' }, ordem.map(function (d) {
@@ -1157,7 +1157,10 @@ async function telaSaude(tipo, naLixeira) {
       // na mesma grade dos demais, para o espaçamento ser um só
       partes[0].classList.add('afastada-da-busca');
       partes[0].prepend(botao('Ficha de emergência', function () { telaEmergencia(dados); }, 'emergencia'),
-        botao('Unimed LF', function () {}, 'unimed')); // ainda sem link
+        el('button', { type: 'button', onclick: function () {
+          if (tipos.some(function (d) { return d.tipo === 'ocorrencias'; })) telaSaude('ocorrencias');
+          else avisar('Para usar as Ocorrências, atualize o Code.gs e implante uma nova versão.');
+        } }, [el('span', {}, 'Ocorrências')]));
     }
     if (tipo === 'crescimento' && !naLixeira && !busca.value) {
       var nasc = (dados.ficha[0] || {}).nascimento;
@@ -1170,9 +1173,10 @@ async function telaSaude(tipo, naLixeira) {
   var titulo = nome + (naLixeira ? ' (histórico)' : '');
   mostrar([el('div', { class: 'linha' }, [botao('←', function () {
     if (naLixeira) telaSaude(tipo); else if (relatorio) telaSaude('relatorios'); else if (def || verPendencias || verRelatorios) telaSaude(); else telaInicio();
-  }), !tipo && iconeSecao('saude'), el('h1', { class: 'cresce' }, titulo)].filter(Boolean)), !verRelatorios && busca,
+  }), !tipo && iconeSecao('saude'), el('h1', { class: 'cresce' }, titulo)].filter(Boolean)),
+  tipo === 'ocorrencias' && el('p', { class: 'texto forte' }, 'Registro de ocorrências de saúde'), !verRelatorios && busca,
   // na tela inicial da Saúde não há ícones; o histórico geral segue disponível em telaSaude(null, true)
-  def && admin && !naLixeira && rodapeLista(botao('+ Novo registro', function () { editarSaude(def, {}); }, 'principal'),
+  def && admin && !naLixeira && rodapeLista(botao(def.tipo === 'ocorrencias' ? 'Registrar ocorrência' : '+ Novo registro', function () { editarSaude(def, {}); }, 'principal'),
     botao('Histórico', function () { telaSaude(tipo, true); })),
   tipo === 'vacinas' && !naLixeira && botao('Calendário de vacinação (Criança)', telaCalendario, 'principal'), lista]);
 }

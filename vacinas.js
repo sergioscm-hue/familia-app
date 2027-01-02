@@ -111,6 +111,14 @@ function telaVacinas(def, dados) {
     tela.querySelector('#f-vacina').classList.add('nome-campo');
   }
 
+  function lixeira(r, antes) {
+    return admin && r.id && botao('Excluir vacina', async function () {
+      if (!await confirmar('Excluir este registro? Ele vai para o histórico.', 'Excluir vacina')) return;
+      if (antes) antes();
+      if (await api({ acao: 'excluir', card: 'saude', tipo: 'vacinas', id: r.id })) voltarAqui();
+    });
+  }
+
   function detalhesVacina(d) {
     var r = d.reg || {};
     var j = el('dialog', { class: 'janela vac-janela', 'aria-label': r.vacina || d.nome });
@@ -118,11 +126,7 @@ function telaVacinas(def, dados) {
     var doc = /^https:\/\/(drive|docs)\.google\.com\//.test(r.link || '')
       ? iconizar(el('a', { class: 'botao principal', href: r.link, target: '_blank', rel: 'noopener noreferrer' }), 'Visualizar documento')
       : el('p', {}, 'Link: nenhum documento anexado.');
-    var excluir = admin && r.id && botao('Excluir vacina', async function () {
-      if (!await confirmar('Excluir este registro? Ele vai para o histórico.', 'Excluir vacina')) return;
-      fechar();
-      if (await api({ acao: 'excluir', card: 'saude', tipo: 'vacinas', id: r.id })) voltarAqui();
-    });
+    var excluir = lixeira(r, fechar);
     j.append.apply(j, [el('p', { class: 'nome-vac' }, r.vacina || d.nome), r.equivalente && el('p', { class: 'nome-vac' }, 'Nome Alternativo: ' + r.equivalente),
       seloVacina(d), linhaVacina('Tipo', r.tipo), linhaVacina('Dose', r.dose || d.dose), linhaVacina('Data', r.data && dataBR(r.data)),
       linhaVacina('Local', r.local), linhaVacina('Lote', r.lote), linhaVacina('Detalhes', r.obs), idadePrevista(d, nascimento), doc, risco(),
@@ -141,7 +145,7 @@ function telaVacinas(def, dados) {
       seloVacina(d),
       linhaVacina('Tipo', r.tipo), linhaVacina('Dose', r.dose || d.dose), linhaVacina('Data', r.data && dataBR(r.data)),
       idadePrevista(d, nascimento), risco(),
-      el('div', { class: 'linha pontas' }, [admin && botao(d.reg ? 'Editar' : 'Registrar aplicação', function () { registrar(d); }),
+      el('div', { class: 'linha pontas' }, [admin && botao(d.reg ? 'Editar' : 'Registrar aplicação', function () { registrar(d); }), lixeira(r),
         botao('Ver detalhes', function () { detalhesVacina(d); })].filter(Boolean))
     ]);
     if (vacinaVista === (r.vacina || d.nome) + '|' + (r.dose || d.dose)) foco = c;

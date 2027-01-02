@@ -80,10 +80,14 @@ function telaVacinas(def, dados) {
   var nascimento = ((dados.ficha || [])[0] || {}).nascimento;
   var doses = distribuirVacinas(dados.vacinas || [], nascimento);
   var nomes = [];
-  // na lista, Covid-19 e Influenza têm um nome só, no padrão dos demais
-  var padrao = function (n) { return ['Vacina Covid-19', 'Vacina Influenza'].filter(function (p) { return mesmaVacina(p, n); })[0] || n; };
-  doses.forEach(function (d) { var n = padrao(d.nome); if (n && nomes.indexOf(n) < 0) nomes.push(n); });
-  ['Vacina Covid-19', 'Vacina Influenza', 'Vacina meningocócica B', 'Vacina pneumocócica 13-valente', 'Vacina pneumocócica 20-valente', 'Vacina pneumocócica 23-valente'].forEach(function (n) { if (!nomes.some(function (x) { return mesmaVacina(x, n); })) nomes.push(n); });
+  // nomes fixos da lista, na grafia pedida; substituem a variação do calendário
+  var fixos = ['Vacina Covid-19', 'Vacina Influenza', 'Vacina Meningocócica B', 'Vacina Pneumocócica 13-valente',
+    'Vacina Pneumocócica 20-valente', 'Vacina Pneumocócica 23-valente'];
+  var padrao = function (n) { return fixos.filter(function (p) { return mesmaVacina(p, n); })[0] || n; };
+  doses.map(function (d) { return d.nome; }).concat(fixos).forEach(function (n) {
+    n = padrao(n);
+    if (n && nomes.indexOf(n) < 0) nomes.push(n);
+  });
   var voltarAqui = function () { telaSaude('vacinas'); };
   // só o Code.gs novo guarda Situação, Tipo, Equivalente e Lote
   var completo = def.campos.some(function (c) { return c[0] === 'situacao'; });

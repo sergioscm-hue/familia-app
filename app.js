@@ -1049,7 +1049,7 @@ function cartaoRelatorio(titulo, itens, filtros, linha, vazio) {
   var selecoes = filtros.map(function (f) {
     var opcoes = [];
     ordem.forEach(function (i) { var v = f.valor(i); if (v && opcoes.indexOf(v) < 0) opcoes.push(v); });
-    if (f.nome !== 'Ano') opcoes.sort(function (a, b) { return a.localeCompare(b, 'pt-BR'); });
+    if (f.nome !== 'Ano' && f.nome !== 'Data') opcoes.sort(function (a, b) { return a.localeCompare(b, 'pt-BR'); });
     return el('select', { 'aria-label': 'Filtrar por ' + f.nome.toLowerCase(), onchange: desenhar },
       [el('option', { value: '' }, f.todos)].concat(opcoes.map(function (o) { return el('option', { value: o }, o); })));
   });
@@ -1076,17 +1076,25 @@ function listaDesdeOInicio(titulo, itens, campo, filtros, extra) {
       el('p', { class: 'texto forte' }, r[campo] || 'Não informado'), extra && el('p', { class: 'texto' }, r[extra] || 'Especialidade não informada')].filter(Boolean)) };
   });
 }
+function relatorioOcorrencias(itens) {
+  var porData = { nome: 'Data', todos: 'Todas as datas', valor: function (r) { return r.data ? dataBR(r.data) : ''; } };
+  return cartaoRelatorio('Ocorrências encontradas', itens, [porData], function (r) {
+    return { busca: [(r.ocorrencia || '').replace(/\*\*/g, '')], tela: el('div', { class: 'nota' }, [
+      el('small', {}, (r.data ? dataBR(r.data) : 'Sem data') + (r.hora ? ' - ' + r.hora : '')), formatado(r.ocorrencia || '')]) };
+  }, 'Nenhuma ocorrência registrada.');
+}
 var RELATORIOS = [
   { id: 'consultas', nome: 'Consultas', desenhar: function (d) { return listaDesdeOInicio('Data, profissional e especialidade', d.consultas, 'profissional', [FILTRO_ANO,
     { nome: 'Especialidade', todos: 'Todas as especialidades', valor: function (r) { return r.especialidade; } }], 'especialidade'); } },
   { id: 'exames', nome: 'Exames', desenhar: function (d) { return listaDesdeOInicio('Data e clínica ou laboratório', d.exames, 'clinica', [FILTRO_ANO,
     { nome: 'Tipo', todos: 'Todos os tipos', valor: function (r) { return r.exame; } }]); } },
+  { id: 'ocorrencias', nome: 'Ocorrências', desenhar: function (d) { return relatorioOcorrencias(d.ocorrencias || []); } },
   { id: 'vacinas', nome: 'Vacinas', desenhar: function (d) { return listaDesdeOInicio('Data e vacina', d.vacinas, 'vacina', []); } },
-  { id: 'internacoes', nome: 'Internações', desenhar: function (d) { return listaDesdeOInicio('Data e local', d.internacoes, 'local', []); } },
   { id: 'peso', nome: 'Peso (kg)', desenhar: function (d) { return grafico('Peso (kg)', d.crescimento, 'peso', (d.ficha[0] || {}).nascimento); } },
   { id: 'altura', nome: 'Altura (cm)', desenhar: function (d) { return grafico('Altura (cm)', d.crescimento, 'altura', (d.ficha[0] || {}).nascimento); } },
   { id: 'imc', nome: 'IMC por idade', desenhar: function (d) {
     return grafico('IMC por idade (kg/m²)', comIMC(d.crescimento), 'imc', (d.ficha[0] || {}).nascimento, 'Para o IMC, registre peso e altura na mesma data.'); } },
+  { id: 'internacoes', nome: 'Internações', desenhar: function (d) { return listaDesdeOInicio('Data e local', d.internacoes, 'local', []); } },
   { id: 'especialidades', nome: 'Especialidades', titulo: 'Especialidades mais utilizadas', desenhar: function (d) { return quadroEspecialidades(d.consultas); } },
   { id: 'notas', nome: 'Notas fiscais', desenhar: function (d) { return quadroNotas(d); } }
 ];

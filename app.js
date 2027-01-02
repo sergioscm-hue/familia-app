@@ -1066,6 +1066,7 @@ function cartaoRelatorio(titulo, itens, filtros, linha, vazio) {
   var selecoes = filtros.map(function (f) {
     var opcoes = [];
     ordem.forEach(function (i) { [].concat(f.valor(i) || []).forEach(function (v) { if (v && opcoes.indexOf(v) < 0) opcoes.push(v); }); });
+    if (f.nome === 'Ano') opcoes.sort().reverse(); // um item pode valer para vários anos
     if (f.nome === 'Data') opcoes.sort(function (a, b) { return b.split('/').reverse().join('').localeCompare(a.split('/').reverse().join('')); });
     if (f.nome !== 'Ano' && f.nome !== 'Data') opcoes.sort(function (a, b) { return a.localeCompare(b, 'pt-BR'); });
     return el('select', { 'aria-label': 'Filtrar por ' + f.nome.toLowerCase(), onchange: desenhar },
@@ -1103,12 +1104,20 @@ function relatorioOcorrencias(itens) {
 }
 function relatorioMedicamentos(itens) {
   // os mesmos registros da tela Medicamentos; a lista segue a data de início
-  var lista = itens.map(function (r) { return { data: r.inicio, nome: r.nome, fim: r.fim }; });
+  var lista = itens.map(function (r) { return { data: r.inicio, nome: r.nome, fim: r.fim, continuo: Boolean(r.inicio && !r.fim) }; });
+  // vale para todos os anos em que esteve em uso; o contínuo segue até o ano atual
+  var porAno = { nome: 'Ano', todos: 'Todos os anos', valor: function (r) {
+    if (!r.data) return [];
+    var anos = [], ultimo = Number((r.fim || hojeISO()).slice(0, 4));
+    for (var a = Number(r.data.slice(0, 4)); a <= ultimo; a++) anos.push(String(a));
+    return anos.length ? anos : [r.data.slice(0, 4)];
+  } };
   var porData = { nome: 'Data', todos: 'Todas as datas', valor: function (r) { return [r.data, r.fim].filter(Boolean).map(dataBR); } };
-  return cartaoRelatorio('Medicamentos', lista, [porData], function (r) {
-    return { busca: [r.nome, r.fim ? dataBR(r.fim) : ''], tela: el('div', { class: 'nota' }, [el('p', { class: 'texto forte' }, r.nome || 'Não informado'),
+  return cartaoRelatorio('Medicamentos', lista, [porAno, porData], function (r) {
+    var fim = r.fim ? dataBR(r.fim) : r.continuo ? 'uso contínuo' : 'não informado';
+    return { busca: [r.nome, fim], tela: el('div', { class: 'nota' }, [el('p', { class: 'texto forte' }, r.nome || 'Não informado'),
       el('p', { class: 'texto' }, 'Início: ' + (r.data ? dataBR(r.data) : 'não informado')),
-      el('p', { class: 'texto' }, 'Fim: ' + (r.fim ? dataBR(r.fim) : 'não informado'))]) };
+      el('p', { class: 'texto' }, 'Fim: ' + fim)]) };
   }, 'Nenhum medicamento registrado.');
 }
 var RELATORIOS = [
